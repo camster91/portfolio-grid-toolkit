@@ -53,8 +53,22 @@ function current_user_can() {
     return $ashbpg_test_can_edit_page;
 }
 
+$ashbpg_test_translations = array();
+$ashbpg_test_enqueued     = array();
+
 function __( $text ) {
-    return $text;
+    global $ashbpg_test_translations;
+    return $ashbpg_test_translations[ $text ] ?? $text;
+}
+
+function wp_enqueue_style( $handle ) {
+    global $ashbpg_test_enqueued;
+    $ashbpg_test_enqueued[] = $handle;
+}
+
+function wp_enqueue_script( $handle ) {
+    global $ashbpg_test_enqueued;
+    $ashbpg_test_enqueued[] = $handle;
 }
 
 function esc_attr( $text ) {
@@ -225,5 +239,39 @@ if ( 4 !== $ashbpg_test_query_args['posts_per_page'] ) {
     fwrite( STDERR, "limit must set how many projects show.\n" );
     exit( 1 );
 }
+
+// Grids rendered outside post content (widgets, archives, theme templates)
+// still need their styles and script, so rendering enqueues them.
+$ashbpg_test_enqueued = array();
+ashbpg_work_shortcode( array() );
+if ( ! in_array( 'ashbpg-style', $ashbpg_test_enqueued, true ) || ! in_array( 'ashbpg-script', $ashbpg_test_enqueued, true ) ) {
+    fwrite( STDERR, "Rendering the grid must enqueue its style and script.\n" );
+    exit( 1 );
+}
+
+// Credit labels are translatable and the "Label: value" pattern is one
+// translatable format, so languages can change the order or punctuation.
+$ashbpg_test_translations = array(
+    'Client'    => 'Cliente',
+    'Director'  => 'Réalisateur',
+    '%1$s: %2$s' => '%1$s : %2$s',
+);
+if ( array( 'Cliente : Example client', 'Agency : Confirmed Agency', 'Réalisateur : Director Name' ) !== ashbpg_get_caption_lines( 3729 ) ) {
+    fwrite( STDERR, "Credit labels must be translated with a single label/value format string.\n" );
+    exit( 1 );
+}
+
+// The player gets an accessible, translated name from PHP.
+$ashbpg_test_translations = array( '%s project video' => 'Vidéo du projet %s' );
+$html = ashbpg_work_shortcode( array() );
+if ( false === strpos( $shortcode_source, 'data-video-label=' ) || false === strpos( $shortcode_source, "__( '%s project video', 'ashbi-portfolio-grid' )" ) ) {
+    fwrite( STDERR, "Each project must carry a translated video label for the player.\n" );
+    exit( 1 );
+}
+if ( false === strpos( $html, 'data-default-title="Portfolio project"' ) ) {
+    fwrite( STDERR, "The dialog must carry its translated default title for the script.\n" );
+    exit( 1 );
+}
+$ashbpg_test_translations = array();
 
 echo "Portfolio shortcode contract passed.\n";
