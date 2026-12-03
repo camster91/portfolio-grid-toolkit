@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Build the release zip: every file in the repository except those listed in
+# .distignore, inside an ashbi-portfolio-grid/ folder.
+#
+# Usage: bash scripts/build-plugin.sh [output-dir]   (default: dist/)
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,26 +15,25 @@ if [[ -z "${version}" ]]; then
     exit 1
 fi
 
+if [[ ! -f "${repo_dir}/.distignore" ]]; then
+    echo "Missing .distignore." >&2
+    exit 1
+fi
+
 staging_dir="$(mktemp -d)"
 trap 'rm -rf "${staging_dir}"' EXIT
 
 package_dir="${staging_dir}/ashbi-portfolio-grid"
 mkdir -p "${package_dir}" "${output_dir}"
+output_dir="$(cd "${output_dir}" && pwd)"
 
-cp -R "${repo_dir}/assets" "${package_dir}/assets"
-cp -R "${repo_dir}/includes" "${package_dir}/includes"
-cp "${repo_dir}/LICENSE" "${package_dir}/LICENSE"
-cp "${repo_dir}/readme.txt" "${package_dir}/readme.txt"
-cp "${repo_dir}/ashbi-portfolio-grid.php" "${package_dir}/ashbi-portfolio-grid.php"
-cp "${repo_dir}/uninstall.php" "${package_dir}/uninstall.php"
-
-find "${package_dir}" -name '.DS_Store' -delete
+rsync -a --exclude-from="${repo_dir}/.distignore" "${repo_dir}/" "${package_dir}/"
 
 archive="${output_dir}/ashbi-portfolio-grid-${version}.zip"
 rm -f "${archive}"
 (
     cd "${staging_dir}"
-    zip -qr "${archive}" ashbi-portfolio-grid
+    zip -qrX "${archive}" ashbi-portfolio-grid
 )
 
 unzip -t "${archive}" >/dev/null
