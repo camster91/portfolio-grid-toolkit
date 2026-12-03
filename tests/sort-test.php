@@ -10,7 +10,14 @@ $ashbpg_test_denied_ids    = array();
 $ashbpg_test_updates       = array();
 
 function add_action() {}
-function add_submenu_page() {}
+$ashbpg_test_sort_enqueued = array();
+function add_submenu_page() { return 'portfolio_page_ashbpg-sort'; }
+function __( $text ) { return $text; }
+function admin_url( $path = '' ) { return '/wp-admin/' . $path; }
+function wp_create_nonce() { return 'nonce'; }
+function wp_enqueue_script( $handle ) { global $ashbpg_test_sort_enqueued; $ashbpg_test_sort_enqueued[] = $handle; }
+function wp_enqueue_style( $handle ) { global $ashbpg_test_sort_enqueued; $ashbpg_test_sort_enqueued[] = $handle; }
+function wp_localize_script() {}
 function is_admin() { return true; }
 function check_ajax_referer() { return true; }
 function wp_unslash( $value ) { return $value; }
@@ -44,7 +51,23 @@ function wp_send_json_success( $data ) {
     throw new RuntimeException( 'success:' . $data['updated'] . ':' . $data['total'] );
 }
 
+define( 'ASHBPG_URL', '/wp-content/plugins/ashbi-portfolio-grid/' );
+define( 'ASHBPG_VERSION', 'test' );
 require dirname( __DIR__ ) . '/includes/sort.php';
+
+// The Sort Order assets load on the Sort Order screen only, identified by the
+// hook WordPress returned when the page was registered.
+ashbpg_sort_register_page();
+ashbpg_sort_enqueue( 'edit.php' );
+if ( $ashbpg_test_sort_enqueued ) {
+    fwrite( STDERR, "Sort Order assets loaded on another admin screen.\n" );
+    exit( 1 );
+}
+ashbpg_sort_enqueue( 'portfolio_page_ashbpg-sort' );
+if ( ! in_array( 'ashbpg-sort', $ashbpg_test_sort_enqueued, true ) || ! in_array( 'jquery-ui-sortable', $ashbpg_test_sort_enqueued, true ) ) {
+    fwrite( STDERR, "Sort Order assets did not load on the Sort Order screen.\n" );
+    exit( 1 );
+}
 
 $scoped_context = ashbpg_sort_context_from_request(
     array(

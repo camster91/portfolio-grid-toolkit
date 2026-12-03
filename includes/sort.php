@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 add_action( 'admin_menu', 'ashbpg_sort_register_page' );
 function ashbpg_sort_register_page() {
-    add_submenu_page(
+    $GLOBALS['ashbpg_sort_hook'] = add_submenu_page(
         'edit.php?post_type=portfolio',
         __( 'Sort Order', 'ashbi-portfolio-grid' ),
         __( 'Sort Order', 'ashbi-portfolio-grid' ),
@@ -33,17 +33,9 @@ function ashbpg_sort_register_page() {
 
 add_action( 'admin_enqueue_scripts', 'ashbpg_sort_enqueue' );
 function ashbpg_sort_enqueue( $hook ) {
-    // Only enqueue on our page. Do not hardcode the hook name because
-    // WordPress.com / Atomic can pass different values.
-    if ( ! is_admin() ) {
-        return;
-    }
-    $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-    if ( 'ashbpg-sort' !== $page ) {
-        return;
-    }
-    $post_type = isset( $_GET['post_type'] ) ? sanitize_key( wp_unslash( $_GET['post_type'] ) ) : '';
-    if ( 'portfolio' !== $post_type ) {
+    // Only on our page, identified by the hook suffix add_submenu_page()
+    // returned (not a hard-coded name, which can differ between hosts).
+    if ( empty( $GLOBALS['ashbpg_sort_hook'] ) || $GLOBALS['ashbpg_sort_hook'] !== $hook ) {
         return;
     }
 
@@ -61,6 +53,7 @@ function ashbpg_sort_enqueue( $hook ) {
         ASHBPG_VERSION,
         true
     );
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only view filter; every value is allow-listed or sanitized in ashbpg_sort_context_from_request(). Saving checks a nonce.
     $context = ashbpg_sort_context_from_request( $_GET );
     wp_localize_script( 'ashbpg-sort', 'AshbiPortfolioGridSort', array(
         'ajaxUrl' => admin_url( 'admin-ajax.php' ),
@@ -135,6 +128,7 @@ function ashbpg_sort_query_args( $context, $fields = '' ) {
         if ( count( $tax_query ) > 1 ) {
             $tax_query['relation'] = 'AND';
         }
+        // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Needed to order one Collection or Artist; admin-only.
         $args['tax_query'] = $tax_query;
     }
 
@@ -146,6 +140,7 @@ function ashbpg_sort_render_page() {
         wp_die( esc_html__( 'You do not have permission to reorder portfolio items.', 'ashbi-portfolio-grid' ) );
     }
 
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only view filter; every value is allow-listed or sanitized in ashbpg_sort_context_from_request(). Saving checks a nonce.
     $context     = ashbpg_sort_context_from_request( $_GET );
     $items       = get_posts( ashbpg_sort_query_args( $context ) );
     $collections = get_terms(
