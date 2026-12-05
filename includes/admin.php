@@ -288,10 +288,3 @@ function ashbpg_plugin_action_links( $links ) {
     array_unshift( $links, $studio_link );
     return $links;
 }
-
-/**
- * THROWAWAY (to be removed in this PR): a Plugin Check warning, to prove the CI gate catches warnings.
- */
-function ashbpg_plugin_check_probe() {
-    error_log( 'ashbpg plugin check probe' );
-}
