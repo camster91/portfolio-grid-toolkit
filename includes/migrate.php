@@ -129,14 +129,15 @@ function ashbpg_migrate_legacy_names( $batch_size ) {
             $done = false;
         }
 
-        // A list of integers from absint(), safe to place in the statement.
-        $id_list = implode( ',', $ids );
+        // The batch is every remaining project up to the highest ID selected,
+        // so each statement is fully prepared and scoped to that batch.
+        $max_id = max( $ids );
         foreach ( $map['meta_keys'] as $old_key => $new_key ) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One-time data migration scoped to this batch's project IDs (integers).
-            $wpdb->query( $wpdb->prepare( "UPDATE %i SET meta_key = %s WHERE meta_key = %s AND post_id IN ({$id_list})", $wpdb->postmeta, $new_key, $old_key ) );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration scoped to this batch's projects.
+            $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_key = %s WHERE meta_key = %s AND post_id IN ( SELECT ID FROM %i WHERE post_type = %s AND ID <= %d )', $wpdb->postmeta, $new_key, $old_key, $wpdb->posts, $old_type, $max_id ) );
         }
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One-time data migration scoped to this batch's project IDs (integers).
-        $wpdb->query( $wpdb->prepare( "UPDATE %i SET post_type = %s WHERE post_type = %s AND ID IN ({$id_list})", $wpdb->posts, $new_type, $old_type ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration scoped to this batch's projects.
+        $wpdb->query( $wpdb->prepare( 'UPDATE %i SET post_type = %s WHERE post_type = %s AND ID <= %d', $wpdb->posts, $new_type, $old_type, $max_id ) );
 
         foreach ( $ids as $id ) {
             clean_post_cache( $id );

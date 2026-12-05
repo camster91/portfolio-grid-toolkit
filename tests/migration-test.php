@@ -132,22 +132,21 @@ class Ashbpg_Test_WPDB {
             }
             return $ids;
         }
-        if ( preg_match( "/^UPDATE `wp_postmeta` SET meta_key = '([^']*)' WHERE meta_key = '([^']*)' AND post_id IN \(([\d,]+)\)$/", $sql, $m ) ) {
-            $ids   = array_map( 'intval', explode( ',', $m[3] ) );
+        if ( preg_match( "/^UPDATE `wp_postmeta` SET meta_key = '([^']*)' WHERE meta_key = '([^']*)' AND post_id IN \\( SELECT ID FROM `wp_posts` WHERE post_type = '([^']*)' AND ID <= (\\d+) \\)$/", $sql, $m ) ) {
             $count = 0;
             foreach ( $this->tables['wp_postmeta'] as $meta_id => $row ) {
-                if ( $row['meta_key'] === $m[2] && in_array( $row['post_id'], $ids, true ) ) {
+                $post = $this->tables['wp_posts'][ $row['post_id'] ] ?? null;
+                if ( $row['meta_key'] === $m[2] && $post && $post['post_type'] === $m[3] && $post['ID'] <= (int) $m[4] ) {
                     $this->tables['wp_postmeta'][ $meta_id ]['meta_key'] = $m[1];
                     $count++;
                 }
             }
             return $count;
         }
-        if ( preg_match( "/^UPDATE `wp_posts` SET post_type = '([^']*)' WHERE post_type = '([^']*)' AND ID IN \(([\d,]+)\)$/", $sql, $m ) ) {
-            $ids   = array_map( 'intval', explode( ',', $m[3] ) );
+        if ( preg_match( "/^UPDATE `wp_posts` SET post_type = '([^']*)' WHERE post_type = '([^']*)' AND ID <= (\\d+)$/", $sql, $m ) ) {
             $count = 0;
-            foreach ( $ids as $id ) {
-                if ( isset( $this->tables['wp_posts'][ $id ] ) && $this->tables['wp_posts'][ $id ]['post_type'] === $m[2] ) {
+            foreach ( $this->tables['wp_posts'] as $id => $row ) {
+                if ( $row['post_type'] === $m[2] && $id <= (int) $m[3] ) {
                     $this->tables['wp_posts'][ $id ]['post_type'] = $m[1];
                     $count++;
                 }
