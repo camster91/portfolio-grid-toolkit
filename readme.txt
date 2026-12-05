@@ -2,7 +2,7 @@
 Contributors: camster91
 Tags: portfolio, video portfolio, filterable grid, shortcode, gallery
 Requires at least: 6.6
-Tested up to: 7.2
+Tested up to: 7.1
 Requires PHP: 8.2
 Stable tag: 1.1.0
 License: GPL-2.0-or-later
@@ -31,7 +31,7 @@ Ashbi Portfolio Grid turns your projects into a clean, filterable grid. Click a 
 
 **Safe and private**
 
-* No tracking, no ads, no account and no outside services.
+* No tracking, no ads and no account. Nothing loads from another site until a visitor plays a YouTube or Vimeo video.
 * Works with keyboards and screen readers. The pop-up returns focus when it closes.
 * The styles and scripts only load on pages that show the grid.
 * Deleting the plugin keeps your projects. They're your content.
@@ -67,6 +67,16 @@ Yes. The old `[pgtk_work]` shortcode still works, and your projects, credits and
 
 The plugin keeps your theme's post type and adds its fields and grid to it.
 
+= Does it collect personal data or use outside services? =
+
+No. The plugin adds no cookies, tracking or analytics and stores nothing about visitors. Project credits (client, director and so on) are content you type in, stored with the project like any other post.
+
+When a visitor opens a project with a YouTube or Vimeo link, the video player loads from that service. YouTube videos use the privacy-enhanced youtube-nocookie.com player and Vimeo videos ask Vimeo not to track the visitor, but the service still receives the visitor's IP address. Mention this in your privacy policy if you use those links. Videos you host yourself (MP4 links) load from your own site.
+
+= What happens when I deactivate or delete the plugin? =
+
+Deactivating keeps everything. Deleting the plugin also keeps your projects, credits, Collections and Artists, because they are your content. The plugin stores no settings of its own.
+
 = Does it work with Elementor? =
 
 Yes. Use a Shortcode widget. In the Elementor editor you see a placeholder. The grid shows in the preview and on the live page.
@@ -86,6 +96,9 @@ Yes. Use a Shortcode widget. In the Elementor editor you see a placeholder. The 
 * New bento and list layouts, four looks, an accent color, and light, dark or auto colors.
 * New `[ashbi_portfolio]` shortcode. `[pgtk_work]` still works.
 * Now licensed GPL-2.0-or-later.
+* Grids placed in widgets or theme templates now load their styles and script.
+* YouTube videos use the privacy-enhanced player; Vimeo videos ask Vimeo not to track visitors.
+* Credit labels and the video player's name can now be translated.
 
 = 1.0.0 =
 * First release as Portfolio Grid Toolkit.

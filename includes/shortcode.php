@@ -68,6 +68,12 @@ function ashbpg_work_shortcode( $atts ) {
     $modal_title_id   = $modal_id . '-title';
     $modal_caption_id = $modal_id . '-caption';
 
+    // Most pages get these in the <head> (see ashbpg_enqueue_current_page_assets()).
+    // Grids rendered from widgets, archives or theme templates enqueue them here,
+    // so the styles print in the footer and the script still loads.
+    wp_enqueue_style( 'ashbpg-style' );
+    wp_enqueue_script( 'ashbpg-script' );
+
     // Prevent loading scripts and breaking layout if we are inside the
     // Elementor editor. The front-end preview remains available on the page
     // preview route.
@@ -155,6 +161,7 @@ function ashbpg_work_shortcode( $atts ) {
         if ( count( $tax_query ) > 1 ) {
             $tax_query['relation'] = 'AND';
         }
+        // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Filtering by tag, Collection or Artist is the point of these attributes; only used when one is set.
         $args['tax_query'] = $tax_query;
     }
 
@@ -250,7 +257,10 @@ function ashbpg_work_shortcode( $atts ) {
                 <?php foreach ( $items as $item ) :
                     $item_classes = implode( ' ', $item['category_slugs'] );
                     $caption       = implode( "\n", $item['caption_lines'] );
+                    /* translators: %s: project title. */
                     $aria_label    = sprintf( __( 'View %s project video', 'ashbi-portfolio-grid' ), $item['title'] );
+                    /* translators: %s: project title. */
+                    $video_label   = sprintf( __( '%s project video', 'ashbi-portfolio-grid' ), $item['title'] );
                     ?>
                     <button
                         class="ashbpg-item <?php echo esc_attr( $item_classes ); ?>"
@@ -258,6 +268,7 @@ function ashbpg_work_shortcode( $atts ) {
                         data-video="<?php echo esc_url( $item['main_video'] ); ?>"
                         data-caption="<?php echo esc_attr( $caption ); ?>"
                         data-title="<?php echo esc_attr( $item['title'] ); ?>"
+                        data-video-label="<?php echo esc_attr( $video_label ); ?>"
                         data-modal="<?php echo esc_attr( $modal_id ); ?>"
                         aria-label="<?php echo esc_attr( $aria_label ); ?>"
                         <?php disabled( ! $item['main_video'] ); ?>
@@ -284,7 +295,7 @@ function ashbpg_work_shortcode( $atts ) {
             <?php endif; ?>
         </div>
 
-        <dialog class="ashbpg-modal" id="<?php echo esc_attr( $modal_id ); ?>" aria-labelledby="<?php echo esc_attr( $modal_title_id ); ?>" aria-describedby="<?php echo esc_attr( $modal_caption_id ); ?>">
+        <dialog class="ashbpg-modal" id="<?php echo esc_attr( $modal_id ); ?>" data-default-title="<?php esc_attr_e( 'Portfolio project', 'ashbi-portfolio-grid' ); ?>" aria-labelledby="<?php echo esc_attr( $modal_title_id ); ?>" aria-describedby="<?php echo esc_attr( $modal_caption_id ); ?>">
             <div class="ashbpg-modal-overlay" data-ashbpg-dismiss="true"></div>
             <div class="ashbpg-modal-content">
                 <button class="ashbpg-modal-close" type="button" aria-label="<?php esc_attr_e( 'Close project video', 'ashbi-portfolio-grid' ); ?>">
@@ -311,12 +322,14 @@ function ashbpg_work_shortcode( $atts ) {
  */
 function ashbpg_get_caption_lines( $post_id ) {
     $credit_fields = array(
-        'client'        => 'Client',
-        'agency'        => 'Agency',
-        'director'      => 'Director',
-        'editor'        => 'Editor',
-        'production_credit' => 'Production',
+        'client'            => __( 'Client', 'ashbi-portfolio-grid' ),
+        'agency'            => __( 'Agency', 'ashbi-portfolio-grid' ),
+        'director'          => __( 'Director', 'ashbi-portfolio-grid' ),
+        'editor'            => __( 'Editor', 'ashbi-portfolio-grid' ),
+        'production_credit' => __( 'Production', 'ashbi-portfolio-grid' ),
     );
+    /* translators: 1: credit label such as "Director", 2: the credited name. */
+    $credit_format = __( '%1$s: %2$s', 'ashbi-portfolio-grid' );
 
     $lines = array();
     foreach ( $credit_fields as $meta_name => $label ) {
@@ -326,7 +339,7 @@ function ashbpg_get_caption_lines( $post_id ) {
         }
         $value = trim( wp_strip_all_tags( (string) $value ) );
         if ( $value ) {
-            $lines[] = $label . ': ' . $value;
+            $lines[] = sprintf( $credit_format, $label, $value );
         }
     }
 

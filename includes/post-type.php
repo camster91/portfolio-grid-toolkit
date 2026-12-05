@@ -212,14 +212,14 @@ function ashbpg_save_portfolio_meta( $post_id, $post ) {
         return;
     }
 
-    $submitted = isset( $_POST['ashbpg_project'] ) && is_array( $_POST['ashbpg_project'] )
-        ? wp_unslash( $_POST['ashbpg_project'] )
-        : array();
-
     $fields = array( 'subtitle', 'video_link', 'client', 'agency', 'director', 'editor', 'production_credit' );
     foreach ( $fields as $key ) {
-        $raw_value = isset( $submitted[ $key ] ) && is_scalar( $submitted[ $key ] ) ? (string) $submitted[ $key ] : '';
-        $value     = 'video_link' === $key ? esc_url_raw( $raw_value ) : sanitize_text_field( $raw_value );
+        $value = '';
+        if ( isset( $_POST['ashbpg_project'][ $key ] ) && is_scalar( $_POST['ashbpg_project'][ $key ] ) ) {
+            $value = 'video_link' === $key
+                ? esc_url_raw( wp_unslash( $_POST['ashbpg_project'][ $key ] ) )
+                : sanitize_text_field( wp_unslash( $_POST['ashbpg_project'][ $key ] ) );
+        }
 
         if ( '' === $value ) {
             delete_post_meta( $post_id, $key );

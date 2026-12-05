@@ -51,6 +51,9 @@ function register_post_meta( $post_type, $key, $args ) {
 }
 
 function current_user_can() {
+    if ( isset( $GLOBALS['ashbpg_test_user_can'] ) && ! $GLOBALS['ashbpg_test_user_can'] ) {
+        return false;
+    }
     return true;
 }
 
@@ -102,6 +105,64 @@ ashbpg_register_portfolio_post_type();
 if ( $registered_before !== $ashbpg_test_post_type ) {
     fwrite( STDERR, "Existing portfolio registration was overwritten.\n" );
     exit( 1 );
+}
+
+// Saving the Project Details box: nonce and capability first, then each
+// known field is sanitized; empty fields are removed; unknown keys ignored.
+$ashbpg_test_saved       = array();
+$ashbpg_test_nonce_ok    = true;
+$ashbpg_test_user_can    = true;
+function wp_unslash( $value ) { return is_array( $value ) ? array_map( 'wp_unslash', $value ) : stripslashes( (string) $value ); }
+function sanitize_text_field( $value ) { return trim( strip_tags( (string) $value ) ); }
+function esc_url_raw( $url ) { return preg_match( '#^https?://#', (string) $url ) ? (string) $url : ''; }
+function wp_verify_nonce() { global $ashbpg_test_nonce_ok; return $ashbpg_test_nonce_ok; }
+function wp_is_post_revision() { return false; }
+function update_post_meta( $post_id, $key, $value ) { global $ashbpg_test_saved; $ashbpg_test_saved[ $key ] = $value; }
+function delete_post_meta( $post_id, $key ) { global $ashbpg_test_saved; $ashbpg_test_saved[ $key ] = null; }
+
+$portfolio_post = (object) array( 'post_type' => 'portfolio' );
+$_POST = array(
+    'ashbpg_project_details_nonce' => 'nonce',
+    'ashbpg_project'               => array(
+        'subtitle'   => 'Agency <b>Name</b>',
+        'video_link' => 'javascript:alert(1)',
+        'client'     => 'O\\\'Brien',
+        'director'   => array( 'not', 'scalar' ),
+        'post_title' => 'Ignored',
+    ),
+);
+ashbpg_save_portfolio_meta( 12, $portfolio_post );
+$expected_saved = array(
+    'subtitle'          => 'Agency Name',
+    'video_link'        => null,
+    'client'            => "O'Brien",
+    'agency'            => null,
+    'director'          => null,
+    'editor'            => null,
+    'production_credit' => null,
+);
+if ( $expected_saved !== $ashbpg_test_saved ) {
+    fwrite( STDERR, "Project details were not sanitized as expected:\n" . var_export( $ashbpg_test_saved, true ) . "\n" );
+    exit( 1 );
+}
+
+$ashbpg_test_saved = array();
+$_POST['ashbpg_project']['video_link'] = 'https://vimeo.com/123';
+ashbpg_save_portfolio_meta( 12, $portfolio_post );
+if ( 'https://vimeo.com/123' !== $ashbpg_test_saved['video_link'] ) {
+    fwrite( STDERR, "A valid video URL must be saved.\n" );
+    exit( 1 );
+}
+
+foreach ( array( 'nonce' => 'ashbpg_test_nonce_ok', 'capability' => 'ashbpg_test_user_can' ) as $label => $flag ) {
+    $ashbpg_test_saved = array();
+    $GLOBALS[ $flag ]  = false;
+    ashbpg_save_portfolio_meta( 12, $portfolio_post );
+    $GLOBALS[ $flag ]  = true;
+    if ( $ashbpg_test_saved ) {
+        fwrite( STDERR, "Project details must not save without a valid {$label}.\n" );
+        exit( 1 );
+    }
 }
 
 echo "Portfolio content model contract passed.\n";

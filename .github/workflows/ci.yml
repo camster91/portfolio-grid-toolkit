@@ -1,5 +1,7 @@
 name: PHP CI
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -12,17 +14,17 @@ jobs:
       - name: PHP syntax
         run: find . -name '*.php' -not -path './vendor/*' -exec php -l {} +
       - name: JavaScript syntax
-        run: find assets/js -name '*.js' -exec node --check {} +
-      - name: Portfolio content model contract
-        run: php tests/post-type-test.php
-      - name: Portfolio ordering contract
-        run: php tests/sort-test.php
-      - name: Portfolio shortcode contract
-        run: php tests/shortcode-test.php
-      - name: Scoped asset loading contract
-        run: php tests/assets-test.php
-      - name: Grid Studio preview contract
-        run: php tests/studio-test.php
+        run: find assets/js assets/ashbi-ui -name '*.js' -exec node --check {} +
+      - name: Versions agree
+        run: bash scripts/check-versions.sh
+      - name: Contract tests
+        run: |
+          set -e
+          for test in tests/*-test.php; do
+            echo "::group::${test}"
+            php "${test}"
+            echo "::endgroup::"
+          done
       - name: Ashbi UI kit is built for this plugin
         run: |
           test -f assets/ashbi-ui/front.css
@@ -39,7 +41,24 @@ jobs:
           unzip -l "$archive" | grep 'ashbi-portfolio-grid/includes/post-type.php'
           unzip -l "$archive" | grep 'ashbi-portfolio-grid/readme.txt'
           unzip -l "$archive" | grep 'ashbi-portfolio-grid/assets/ashbi-ui/front.css'
-          if unzip -l "$archive" | grep -E 'proof/|\.(mp4|mov)$'; then
-            echo 'Release archive contains proof or raw video media.' >&2
+          if unzip -l "$archive" | grep -E 'proof/|\.(mp4|mov|map)$|/tests/|/docs/|/\.'; then
+            echo 'Release archive contains development or media files.' >&2
             exit 1
           fi
+
+  plugin-check:
+    # Runs WordPress Plugin Check on the exact release zip, as WordPress.org
+    # reviewers do. Errors fail the job; warnings are listed for review.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the release zip and unzip it to build/
+        run: |
+          bash scripts/build-plugin.sh
+          rm -rf build
+          unzip -q dist/ashbi-portfolio-grid-*.zip -d build
+          find build -type f | sort
+      - uses: WordPress/plugin-check-action@v1
+        with:
+          build-dir: build/ashbi-portfolio-grid
+          slug: ashbi-portfolio-grid

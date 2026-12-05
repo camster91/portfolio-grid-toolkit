@@ -15,13 +15,13 @@ Ashbi Portfolio Grid gives editors a `portfolio` content type with structured cr
 - **Accessible video dialog**: native `<dialog>` with focus return, Escape to close, a focus-trap fallback for browsers without `showModal()`, and credits rendered with `textContent` so meta values cannot inject markup.
 - **Drag-and-drop Sort Order screen** (jQuery UI Sortable) scoped by status, Collection and Artist. Saves over AJAX and rejects stale or partial orderings.
 - **Admin Overview page** with published and draft counts, quick links and a project checklist.
-- **Scoped asset loading**: the grid CSS and JS load only on singular pages whose content (or Elementor data) contains `[ashbi_portfolio`.
+- **Scoped asset loading**: the grid CSS and JS load only where a grid is shown: in the `<head>` of singular pages whose content (or Elementor data) contains `[ashbi_portfolio` or `[pgtk_work`, and from the shortcode itself when a grid is rendered elsewhere (widgets, theme templates).
 - **Draft previews**: on an authorized WordPress preview, editors also see projects they can edit. Public visitors only see published projects.
 - **Safe uninstall**: projects, terms and credits are site content and are left in place when the plugin is deleted.
 
 ## Requirements
 
-- WordPress with the block editor or classic editor. The plugin header does not declare a minimum WordPress or PHP version; CI lints and tests on PHP 8.2.
+- WordPress 6.6 or newer and PHP 8.2 or newer (declared in the plugin header and `readme.txt`).
 - Optional: Elementor. The shortcode works inside a Shortcode widget and shows a placeholder in the Elementor editor.
 
 ## Installation
@@ -32,7 +32,7 @@ Ashbi Portfolio Grid gives editors a `portfolio` content type with structured cr
    bash scripts/build-plugin.sh
    ```
 
-   This writes `dist/ashbi-portfolio-grid-<version>.zip` containing only the plugin files. You can also zip the `ashbi-portfolio-grid` directory yourself.
+   This writes `dist/ashbi-portfolio-grid-<version>.zip`: every file in the repository except those listed in `.distignore` (tests, docs, scripts, dotfiles, `.wordpress-org/`, source maps).
 2. In WordPress, go to **Plugins > Add New > Upload Plugin**, upload the zip and activate it.
 3. Add projects under **Portfolios**. Set a featured image and fill in **Project Details** (at least the video URL).
 4. Optionally assign a Collection, Artist and tags, then publish.
@@ -85,7 +85,9 @@ assets/
   css/style.css, js/main.js  Front-end grid, filters and video dialog
   css/sort.css, js/sort.js   Sort Order screen
 tests/                       Standalone PHP contract tests
-scripts/build-plugin.sh      Builds the release zip into dist/
+scripts/build-plugin.sh      Builds the release zip into dist/ (honours .distignore)
+scripts/check-versions.sh    Checks header, ASHBPG_VERSION and Stable tag agree
+docs/release-checklist.md    Steps for each release
 uninstall.php                Intentionally keeps all content
 ```
 
@@ -94,13 +96,13 @@ uninstall.php                Intentionally keeps all content
 The tests are plain PHP scripts with lightweight WordPress function stubs, so they run without a WordPress install:
 
 ```bash
-php tests/post-type-test.php
-php tests/sort-test.php
-php tests/shortcode-test.php
-php tests/assets-test.php
+for test in tests/*-test.php; do php "$test" || break; done
+bash scripts/check-versions.sh
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs these on every push and pull request, along with PHP syntax linting, `node --check` on the JavaScript, the release build, and a check that the zip contains no raw video or proof files.
+GitHub Actions (`.github/workflows/ci.yml`) runs these on every push and pull request, along with PHP syntax linting, `node --check` on the JavaScript, the release build and a check of its contents, and WordPress Plugin Check on the unzipped release zip.
+
+Releases to WordPress.org follow [docs/release-checklist.md](docs/release-checklist.md) and are published by `.github/workflows/deploy-wporg.yml`.
 
 ## License
 
