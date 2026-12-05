@@ -58,7 +58,10 @@ function ashbpg_register_portfolio_post_type() {
             'public'              => true,
             'show_ui'             => true,
             'show_in_menu'        => true,
-            'show_in_admin_bar'   => true,
+            // No public page to link to: keep projects out of Appearance >
+            // Menus and the toolbar's "+ New" / "View" links.
+            'show_in_nav_menus'   => false,
+            'show_in_admin_bar'   => false,
             'show_in_rest'        => true,
             'publicly_queryable'  => false,
             'has_archive'         => false,

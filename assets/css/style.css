@@ -53,6 +53,12 @@
     box-sizing: border-box;
 }
 
+/* `display: block` above beats the browser's own [hidden] rule, so filtered-out
+   items must be hidden explicitly. */
+.ashbpg-item[hidden] {
+    display: none !important;
+}
+
 .ashbpg-item:hover,
 .ashbpg-item:focus,
 .ashbpg-item:active {
@@ -260,18 +266,18 @@
     text-align: left;
 }
 
-.caption-block {
+.ashbpg-caption-block {
     margin-bottom: 6px;
 }
 
-.caption-label {
+.ashbpg-caption-label {
     display: inline;
     font-family: inherit;
     font-weight: 550;
     letter-spacing: 0.02em;
 }
 
-.caption-value {
+.ashbpg-caption-value {
     display: inline;
     font-family: inherit;
     font-weight: 400;
