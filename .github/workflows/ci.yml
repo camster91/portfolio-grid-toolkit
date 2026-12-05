@@ -46,6 +46,26 @@ jobs:
             exit 1
           fi
 
+  wordpress:
+    # Runs the 1.x -> ashbpg_ data migration on real WordPress and MySQL,
+    # first on a single site, then per site on a multisite network.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Start WordPress (wp-env)
+        run: npx --yes @wordpress/env@10 start
+      - name: Activate the plugin
+        run: npx --yes @wordpress/env@10 run cli wp plugin activate ashbi-portfolio-grid
+      - name: Migration on a single site
+        run: npx --yes @wordpress/env@10 run cli wp eval-file wp-content/plugins/ashbi-portfolio-grid/tests/integration/migration.php
+      - name: Convert to multisite
+        run: npx --yes @wordpress/env@10 run cli wp core multisite-convert
+      - name: Migration per site on multisite
+        run: npx --yes @wordpress/env@10 run cli wp eval-file wp-content/plugins/ashbi-portfolio-grid/tests/integration/migration.php
+
   plugin-check:
     # Runs WordPress Plugin Check on the exact release zip, as WordPress.org
     # reviewers do. Errors fail the job; warnings are listed for review.

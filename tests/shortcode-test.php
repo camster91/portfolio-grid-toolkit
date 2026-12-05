@@ -139,7 +139,16 @@ if ( array( 'publish', 'draft', 'pending', 'future', 'private' ) !== $ashbpg_tes
     exit( 1 );
 }
 
+if ( 'ashbpg_project' !== $ashbpg_test_query_args['post_type'] ) {
+    fwrite( STDERR, "The grid must query the ashbpg_project post type.\n" );
+    exit( 1 );
+}
+
 $tax_query = $ashbpg_test_query_args['tax_query'];
+if ( 'ashbpg_collection' !== $tax_query[0]['taxonomy'] || 'ashbpg_artist' !== $tax_query[1]['taxonomy'] ) {
+    fwrite( STDERR, "Collection and Artist filters must use the prefixed taxonomies.\n" );
+    exit( 1 );
+}
 if ( 'AND' !== $tax_query['relation'] || 'campaigns' !== $tax_query[0]['terms'] || 'creator' !== $tax_query[1]['terms'] ) {
     fwrite( STDERR, "Artist portfolio query was not scoped to the requested collection and artist.\n" );
     exit( 1 );
@@ -160,10 +169,21 @@ if ( '' !== ashbpg_get_artist_grid_subtitle( 3729 ) ) {
     exit( 1 );
 }
 
+// Generic, unprefixed keys belong to other plugins and are never read.
 $ashbpg_test_meta[3729] = array(
-    'agency'   => '<strong>Confirmed Agency</strong>',
-    'client'   => 'Example client',
-    'director' => 'Director Name',
+    'agency'   => 'Someone else\'s agency',
+    'client'   => 'Someone else\'s client',
+    'subtitle' => 'Someone else\'s subtitle',
+);
+if ( array() !== ashbpg_get_caption_lines( 3729 ) || '' !== ashbpg_get_artist_grid_subtitle( 3729 ) ) {
+    fwrite( STDERR, "Credits must only be read from the plugin's own prefixed meta keys.\n" );
+    exit( 1 );
+}
+
+$ashbpg_test_meta[3729] = array(
+    'ashbpg_agency'   => '<strong>Confirmed Agency</strong>',
+    'ashbpg_client'   => 'Example client',
+    'ashbpg_director' => 'Director Name',
 );
 
 if ( 'Confirmed Agency' !== ashbpg_get_artist_grid_subtitle( 3729 ) ) {
@@ -273,5 +293,28 @@ if ( false === strpos( $html, 'data-default-title="Portfolio project"' ) ) {
     exit( 1 );
 }
 $ashbpg_test_translations = array();
+
+// Legacy credits imported from older sites: the prefixed copies the migration
+// writes are read, line by line, when no structured credit is set.
+$ashbpg_test_meta[4100] = array( 'ashbpg_legacy_credits' => "Client: Legacy Co<br>Director:  Someone" );
+if ( array( 'Client: Legacy Co', 'Director: Someone' ) !== ashbpg_get_caption_lines( 4100 ) ) {
+    fwrite( STDERR, "Legacy credits must be read from ashbpg_legacy_credits.\n" );
+    exit( 1 );
+}
+if ( false === strpos( $shortcode_source, "'ashbpg_legacy_image'" ) || preg_match( "/get_post_meta\\(\\s*\\\$post_id,\\s*'(image|portfolio_text)'/", $shortcode_source ) ) {
+    fwrite( STDERR, "The legacy thumbnail fallback must read ashbpg_legacy_image only.\n" );
+    exit( 1 );
+}
+
+// Pages built with the old shortcode keep rendering the same grid, from the
+// same (migrated) projects.
+foreach ( array( 'pgtk_work', 'ashbi_portfolio' ) as $tag ) {
+    $ashbpg_test_query_args = array();
+    $html = call_user_func( $ashbpg_test_shortcodes[ $tag ], array( 'collection' => 'campaigns' ) );
+    if ( 'ashbpg_project' !== ( $ashbpg_test_query_args['post_type'] ?? null ) || 'ashbpg_collection' !== $ashbpg_test_query_args['tax_query'][0]['taxonomy'] || false === strpos( $html, 'ashbpg-container' ) ) {
+        fwrite( STDERR, "[{$tag}] must render the grid from migrated projects.\n" );
+        exit( 1 );
+    }
+}
 
 echo "Portfolio shortcode contract passed.\n";

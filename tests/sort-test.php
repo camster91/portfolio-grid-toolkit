@@ -11,7 +11,8 @@ $ashbpg_test_updates       = array();
 
 function add_action() {}
 $ashbpg_test_sort_enqueued = array();
-function add_submenu_page() { return 'portfolio_page_ashbpg-sort'; }
+$ashbpg_test_submenu_parents = array();
+function add_submenu_page( $parent ) { global $ashbpg_test_submenu_parents; $ashbpg_test_submenu_parents[] = $parent; return 'ashbpg_project_page_ashbpg-sort'; }
 function __( $text ) { return $text; }
 function admin_url( $path = '' ) { return '/wp-admin/' . $path; }
 function wp_create_nonce() { return 'nonce'; }
@@ -63,7 +64,11 @@ if ( $ashbpg_test_sort_enqueued ) {
     fwrite( STDERR, "Sort Order assets loaded on another admin screen.\n" );
     exit( 1 );
 }
-ashbpg_sort_enqueue( 'portfolio_page_ashbpg-sort' );
+ashbpg_sort_enqueue( 'ashbpg_project_page_ashbpg-sort' );
+if ( array( 'edit.php?post_type=ashbpg_project' ) !== $ashbpg_test_submenu_parents ) {
+    fwrite( STDERR, "Sort Order must sit under the ashbpg_project menu.\n" );
+    exit( 1 );
+}
 if ( ! in_array( 'ashbpg-sort', $ashbpg_test_sort_enqueued, true ) || ! in_array( 'jquery-ui-sortable', $ashbpg_test_sort_enqueued, true ) ) {
     fwrite( STDERR, "Sort Order assets did not load on the Sort Order screen.\n" );
     exit( 1 );
@@ -96,6 +101,10 @@ if ( array( 'post_status' => 'publish', 'collection' => '', 'artist' => '' ) !==
 $scoped_args = ashbpg_sort_query_args( $scoped_context, 'ids' );
 if ( 'draft' !== $scoped_args['post_status'] || 'ids' !== $scoped_args['fields'] || 'AND' !== $scoped_args['tax_query']['relation'] ) {
     fwrite( STDERR, "Scoped sort query is incomplete.\n" );
+    exit( 1 );
+}
+if ( 'ashbpg_project' !== $scoped_args['post_type'] || 'ashbpg_collection' !== $scoped_args['tax_query'][0]['taxonomy'] || 'ashbpg_artist' !== $scoped_args['tax_query'][1]['taxonomy'] ) {
+    fwrite( STDERR, "Sort query must use the prefixed post type and taxonomies.\n" );
     exit( 1 );
 }
 if ( 'campaigns' !== $scoped_args['tax_query'][0]['terms'] || 'creator' !== $scoped_args['tax_query'][1]['terms'] ) {
