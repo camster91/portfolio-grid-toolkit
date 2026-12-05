@@ -6,7 +6,7 @@
 define( 'ABSPATH', __DIR__ );
 
 $ashbpg_test_actions         = array();
-$ashbpg_test_post_type       = null;
+$ashbpg_test_post_types      = array();
 $ashbpg_test_taxonomy_links  = array();
 $ashbpg_test_taxonomies      = array();
 $ashbpg_test_meta            = array();
@@ -27,8 +27,8 @@ function post_type_exists( $post_type ) {
 }
 
 function register_post_type( $post_type, $args ) {
-    global $ashbpg_test_post_type;
-    $ashbpg_test_post_type = array( $post_type, $args );
+    global $ashbpg_test_post_types;
+    $ashbpg_test_post_types[ $post_type ] = $args;
 }
 
 function register_taxonomy_for_object_type( $taxonomy, $post_type ) {
@@ -59,18 +59,39 @@ function current_user_can() {
 
 function add_filter() {}
 
+function admin_url( $path = '' ) {
+    return 'https://example.test/wp-admin/' . $path;
+}
+
+function sanitize_key( $value ) {
+    return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $value ) );
+}
+
+function add_query_arg( $args, $url ) {
+    return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . http_build_query( $args );
+}
+
+require dirname( __DIR__ ) . '/includes/migrate.php';
 require dirname( __DIR__ ) . '/includes/post-type.php';
 
 ashbpg_register_portfolio_post_type();
 
-if ( ! $ashbpg_test_post_type || 'portfolio' !== $ashbpg_test_post_type[0] ) {
-    fwrite( STDERR, "Portfolio fallback was not registered.\n" );
+// The plugin registers only its own prefixed post type, never `portfolio`.
+if ( array( 'ashbpg_project' ) !== array_keys( $ashbpg_test_post_types ) ) {
+    fwrite( STDERR, "Only the ashbpg_project post type may be registered:\n" . var_export( array_keys( $ashbpg_test_post_types ), true ) . "\n" );
     exit( 1 );
 }
 
-$args = $ashbpg_test_post_type[1];
+$args = $ashbpg_test_post_types['ashbpg_project'];
 if ( empty( $args['show_ui'] ) || empty( $args['show_in_rest'] ) || ! empty( $args['publicly_queryable'] ) ) {
     fwrite( STDERR, "Portfolio visibility contract is invalid.\n" );
+    exit( 1 );
+}
+
+// Projects have never had public URLs (no single pages, archives or rewrite
+// rules), so renaming the post type cannot change or break a public URL.
+if ( false !== $args['rewrite'] || false !== $args['has_archive'] || true !== $args['exclude_from_search'] ) {
+    fwrite( STDERR, "Projects must keep having no public URLs.\n" );
     exit( 1 );
 }
 
@@ -81,31 +102,80 @@ foreach ( array( 'title', 'thumbnail', 'page-attributes', 'revisions' ) as $supp
     }
 }
 
-foreach ( array( 'subtitle', 'video_link', 'client', 'agency', 'director', 'editor', 'production_credit' ) as $meta_key ) {
-    if ( empty( $ashbpg_test_meta[ $meta_key ][1]['show_in_rest'] ) ) {
+$expected_meta = array( 'ashbpg_subtitle', 'ashbpg_video_link', 'ashbpg_client', 'ashbpg_agency', 'ashbpg_director', 'ashbpg_editor', 'ashbpg_production_credit' );
+if ( $expected_meta !== array_keys( $ashbpg_test_meta ) ) {
+    fwrite( STDERR, "Registered project metadata must use prefixed keys:\n" . var_export( array_keys( $ashbpg_test_meta ), true ) . "\n" );
+    exit( 1 );
+}
+foreach ( $expected_meta as $meta_key ) {
+    if ( 'ashbpg_project' !== $ashbpg_test_meta[ $meta_key ][0] || empty( $ashbpg_test_meta[ $meta_key ][1]['show_in_rest'] ) ) {
         fwrite( STDERR, "Missing registered portfolio metadata: {$meta_key}.\n" );
         exit( 1 );
     }
 }
+if ( 'esc_url_raw' !== $ashbpg_test_meta['ashbpg_video_link'][1]['sanitize_callback'] ) {
+    fwrite( STDERR, "The video URL must be sanitized as a URL.\n" );
+    exit( 1 );
+}
 
-foreach ( array( 'portfolio_collection', 'portfolio_artist' ) as $taxonomy ) {
+if ( array( 'ashbpg_collection', 'ashbpg_artist' ) !== array_keys( $ashbpg_test_taxonomies ) ) {
+    fwrite( STDERR, "Only the prefixed taxonomies may be registered.\n" );
+    exit( 1 );
+}
+foreach ( array( 'ashbpg_collection', 'ashbpg_artist' ) as $taxonomy ) {
+    if ( array( 'ashbpg_project' ) !== $ashbpg_test_taxonomies[ $taxonomy ][0] ) {
+        fwrite( STDERR, "Taxonomy {$taxonomy} must belong to ashbpg_project.\n" );
+        exit( 1 );
+    }
     if ( empty( $ashbpg_test_taxonomies[ $taxonomy ][1]['show_ui'] ) || empty( $ashbpg_test_taxonomies[ $taxonomy ][1]['show_in_rest'] ) ) {
         fwrite( STDERR, "Missing managed taxonomy: {$taxonomy}.\n" );
         exit( 1 );
     }
-    if ( ! empty( $ashbpg_test_taxonomies[ $taxonomy ][1]['publicly_queryable'] ) ) {
+    if ( ! empty( $ashbpg_test_taxonomies[ $taxonomy ][1]['publicly_queryable'] ) || false !== $ashbpg_test_taxonomies[ $taxonomy ][1]['rewrite'] ) {
         fwrite( STDERR, "Managed taxonomy must not create public archive routes: {$taxonomy}.\n" );
         exit( 1 );
     }
 }
 
-$registered_before = $ashbpg_test_post_type;
+// Hooks are attached to the new post type.
+$hooks = array_column( $ashbpg_test_actions, 0 );
+foreach ( array( 'add_meta_boxes_ashbpg_project', 'save_post_ashbpg_project', 'manage_ashbpg_project_posts_custom_column' ) as $hook ) {
+    if ( ! in_array( $hook, $hooks, true ) ) {
+        fwrite( STDERR, "Missing hook: {$hook}.\n" );
+        exit( 1 );
+    }
+}
+
+// Old admin bookmarks (Portfolios list, Add Project, Grid Studio, Sort Order)
+// lead to the same screens under the new post type.
+$redirects = array(
+    array( 'edit.php', array( 'post_type' => 'portfolio' ), 'https://example.test/wp-admin/edit.php?post_type=ashbpg_project' ),
+    array( 'post-new.php', array( 'post_type' => 'portfolio' ), 'https://example.test/wp-admin/post-new.php?post_type=ashbpg_project' ),
+    array( 'edit.php', array( 'post_type' => 'portfolio', 'page' => 'ashbi-portfolio-grid' ), 'https://example.test/wp-admin/edit.php?post_type=ashbpg_project&page=ashbi-portfolio-grid' ),
+    array( 'edit.php', array( 'post_type' => 'portfolio', 'page' => 'ashbpg-sort', 'x' => '<script>' ), 'https://example.test/wp-admin/edit.php?post_type=ashbpg_project&page=ashbpg-sort' ),
+    array( 'edit-tags.php', array( 'taxonomy' => 'portfolio_collection', 'post_type' => 'portfolio' ), 'https://example.test/wp-admin/edit-tags.php?taxonomy=ashbpg_collection&post_type=ashbpg_project' ),
+    array( 'edit-tags.php', array( 'taxonomy' => 'portfolio_artist' ), 'https://example.test/wp-admin/edit-tags.php?taxonomy=ashbpg_artist&post_type=ashbpg_project' ),
+    array( 'edit.php', array( 'post_type' => 'post' ), null ),
+    array( 'edit.php', array(), null ),
+    array( 'post.php', array( 'post' => '12', 'action' => 'edit' ), null ),
+    array( 'edit.php', array( 'post_type' => array( 'portfolio' ) ), null ),
+);
+foreach ( $redirects as list( $screen, $query, $expected ) ) {
+    $actual = ashbpg_legacy_admin_url( $screen, $query );
+    if ( $expected !== $actual ) {
+        fwrite( STDERR, "Legacy admin URL for {$screen} " . json_encode( $query ) . " should be " . var_export( $expected, true ) . ", got " . var_export( $actual, true ) . "\n" );
+        exit( 1 );
+    }
+}
+
+// If something else on the site still registers `portfolio`, its own screens
+// keep working: no redirect away from them.
 $ashbpg_test_post_type_exists = true;
-ashbpg_register_portfolio_post_type();
-if ( $registered_before !== $ashbpg_test_post_type ) {
-    fwrite( STDERR, "Existing portfolio registration was overwritten.\n" );
+if ( null !== ashbpg_legacy_admin_url( 'edit.php', array( 'post_type' => 'portfolio' ) ) ) {
+    fwrite( STDERR, "Do not redirect away from another plugin's portfolio screens.\n" );
     exit( 1 );
 }
+$ashbpg_test_post_type_exists = false;
 
 // Saving the Project Details box: nonce and capability first, then each
 // known field is sanitized; empty fields are removed; unknown keys ignored.
@@ -120,7 +190,7 @@ function wp_is_post_revision() { return false; }
 function update_post_meta( $post_id, $key, $value ) { global $ashbpg_test_saved; $ashbpg_test_saved[ $key ] = $value; }
 function delete_post_meta( $post_id, $key ) { global $ashbpg_test_saved; $ashbpg_test_saved[ $key ] = null; }
 
-$portfolio_post = (object) array( 'post_type' => 'portfolio' );
+$portfolio_post = (object) array( 'post_type' => 'ashbpg_project' );
 $_POST = array(
     'ashbpg_project_details_nonce' => 'nonce',
     'ashbpg_project'               => array(
@@ -133,13 +203,13 @@ $_POST = array(
 );
 ashbpg_save_portfolio_meta( 12, $portfolio_post );
 $expected_saved = array(
-    'subtitle'          => 'Agency Name',
-    'video_link'        => null,
-    'client'            => "O'Brien",
-    'agency'            => null,
-    'director'          => null,
-    'editor'            => null,
-    'production_credit' => null,
+    'ashbpg_subtitle'          => 'Agency Name',
+    'ashbpg_video_link'        => null,
+    'ashbpg_client'            => "O'Brien",
+    'ashbpg_agency'            => null,
+    'ashbpg_director'          => null,
+    'ashbpg_editor'            => null,
+    'ashbpg_production_credit' => null,
 );
 if ( $expected_saved !== $ashbpg_test_saved ) {
     fwrite( STDERR, "Project details were not sanitized as expected:\n" . var_export( $ashbpg_test_saved, true ) . "\n" );
@@ -149,7 +219,7 @@ if ( $expected_saved !== $ashbpg_test_saved ) {
 $ashbpg_test_saved = array();
 $_POST['ashbpg_project']['video_link'] = 'https://vimeo.com/123';
 ashbpg_save_portfolio_meta( 12, $portfolio_post );
-if ( 'https://vimeo.com/123' !== $ashbpg_test_saved['video_link'] ) {
+if ( 'https://vimeo.com/123' !== $ashbpg_test_saved['ashbpg_video_link'] ) {
     fwrite( STDERR, "A valid video URL must be saved.\n" );
     exit( 1 );
 }
@@ -163,6 +233,14 @@ foreach ( array( 'nonce' => 'ashbpg_test_nonce_ok', 'capability' => 'ashbpg_test
         fwrite( STDERR, "Project details must not save without a valid {$label}.\n" );
         exit( 1 );
     }
+}
+
+// A post of another type is never written to, even with a valid nonce.
+$ashbpg_test_saved = array();
+ashbpg_save_portfolio_meta( 12, (object) array( 'post_type' => 'portfolio' ) );
+if ( $ashbpg_test_saved ) {
+    fwrite( STDERR, "Only ashbpg_project posts may be saved by the Project Details box.\n" );
+    exit( 1 );
 }
 
 echo "Portfolio content model contract passed.\n";

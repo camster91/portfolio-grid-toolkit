@@ -15,3 +15,4 @@
 /design export-ignore
 /scripts export-ignore
 /README.md export-ignore
+/.wp-env.json export-ignore

@@ -63,9 +63,13 @@ Part of the free Ashbi plugin family, with [Ashbi Mega Menu](https://wordpress.o
 
 Yes. The old `[pgtk_work]` shortcode still works, and your projects, credits and order stay the same.
 
+= What changes when I update from 1.1.0 or earlier? =
+
+Nothing you need to do. Earlier versions stored projects under shared names such as the `portfolio` post type and `client` field, which other themes and plugins also use. After the update the plugin moves your projects, Collections, Artists and credits to its own names (`ashbpg_project` and so on), a few hundred projects per page load, without changing their content, order or IDs. Your shortcodes keep working and old Portfolios bookmarks in the dashboard still open the right screen.
+
 = My theme already has a "portfolio" post type. =
 
-The plugin keeps your theme's post type and adds its fields and grid to it.
+The plugin uses its own post type, so the two no longer clash. If you used an earlier version of this plugin with your theme's `portfolio` posts, those posts move to the plugin's post type when you update. Check any pages your theme built from them.
 
 = Does it collect personal data or use outside services? =
 
@@ -75,7 +79,7 @@ When a visitor opens a project with a YouTube or Vimeo link, the video player lo
 
 = What happens when I deactivate or delete the plugin? =
 
-Deactivating keeps everything. Deleting the plugin also keeps your projects, credits, Collections and Artists, because they are your content. The plugin stores no settings of its own.
+Deactivating keeps everything. Deleting the plugin also keeps your projects, credits, Collections and Artists, because they are your content. It removes only the small record the plugin keeps of its data version.
 
 = Does it work with Elementor? =
 

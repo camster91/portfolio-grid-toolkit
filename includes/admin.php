@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'admin_menu', 'ashbpg_register_admin_page', 30 );
 function ashbpg_register_admin_page() {
     $GLOBALS['ashbpg_studio_hook'] = add_submenu_page(
-        'edit.php?post_type=portfolio',
+        'edit.php?post_type=ashbpg_project',
         __( 'Ashbi Portfolio Grid', 'ashbi-portfolio-grid' ),
         __( 'Grid Studio', 'ashbi-portfolio-grid' ),
         'edit_posts',
@@ -132,14 +132,14 @@ function ashbpg_studio_config() {
                 'type'    => 'select',
                 'label'   => __( 'Collection', 'ashbi-portfolio-grid' ),
                 'default' => '',
-                'options' => ashbpg_term_options( 'portfolio_collection', __( 'All collections', 'ashbi-portfolio-grid' ) ),
+                'options' => ashbpg_term_options( 'ashbpg_collection', __( 'All collections', 'ashbi-portfolio-grid' ) ),
             ),
             array(
                 'key'     => 'artist',
                 'type'    => 'select',
                 'label'   => __( 'Artist', 'ashbi-portfolio-grid' ),
                 'default' => '',
-                'options' => ashbpg_term_options( 'portfolio_artist', __( 'All artists', 'ashbi-portfolio-grid' ) ),
+                'options' => ashbpg_term_options( 'ashbpg_artist', __( 'All artists', 'ashbi-portfolio-grid' ) ),
             ),
             array(
                 'key'     => 'limit',
@@ -235,7 +235,7 @@ function ashbpg_render_admin_page() {
         wp_die( esc_html__( 'You do not have permission to manage portfolio projects.', 'ashbi-portfolio-grid' ) );
     }
 
-    $counts    = wp_count_posts( 'portfolio' );
+    $counts    = wp_count_posts( 'ashbpg_project' );
     $published = isset( $counts->publish ) ? (int) $counts->publish : 0;
     $drafts    = isset( $counts->draft ) ? (int) $counts->draft : 0;
     ?>
@@ -249,11 +249,11 @@ function ashbpg_render_admin_page() {
                 </div>
             </div>
             <div class="ashbpg-studio__actions">
-                <a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=portfolio' ) ); ?>"><?php esc_html_e( 'All projects', 'ashbi-portfolio-grid' ); ?></a>
+                <a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=ashbpg_project' ) ); ?>"><?php esc_html_e( 'All projects', 'ashbi-portfolio-grid' ); ?></a>
                 <?php if ( current_user_can( 'edit_others_posts' ) ) : ?>
-                    <a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=portfolio&page=ashbpg-sort' ) ); ?>"><?php esc_html_e( 'Set order', 'ashbi-portfolio-grid' ); ?></a>
+                    <a class="button" href="<?php echo esc_url( admin_url( 'edit.php?post_type=ashbpg_project&page=ashbpg-sort' ) ); ?>"><?php esc_html_e( 'Set order', 'ashbi-portfolio-grid' ); ?></a>
                 <?php endif; ?>
-                <a class="button button-primary" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=portfolio' ) ); ?>"><?php esc_html_e( 'Add project', 'ashbi-portfolio-grid' ); ?></a>
+                <a class="button button-primary" href="<?php echo esc_url( admin_url( 'post-new.php?post_type=ashbpg_project' ) ); ?>"><?php esc_html_e( 'Add project', 'ashbi-portfolio-grid' ); ?></a>
             </div>
         </div>
 
@@ -284,7 +284,7 @@ function ashbpg_render_admin_page() {
 
 add_filter( 'plugin_action_links_' . plugin_basename( ASHBPG_PATH . 'ashbi-portfolio-grid.php' ), 'ashbpg_plugin_action_links' );
 function ashbpg_plugin_action_links( $links ) {
-    $studio_link = '<a href="' . esc_url( admin_url( 'edit.php?post_type=portfolio&page=ashbi-portfolio-grid' ) ) . '">' . esc_html__( 'Grid Studio', 'ashbi-portfolio-grid' ) . '</a>';
+    $studio_link = '<a href="' . esc_url( admin_url( 'edit.php?post_type=ashbpg_project&page=ashbi-portfolio-grid' ) ) . '">' . esc_html__( 'Grid Studio', 'ashbi-portfolio-grid' ) . '</a>';
     array_unshift( $links, $studio_link );
     return $links;
 }

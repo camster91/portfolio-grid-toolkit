@@ -21,6 +21,7 @@ define( 'ASHBPG_VERSION', '1.1.0' );
 define( 'ASHBPG_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ASHBPG_URL', plugin_dir_url( __FILE__ ) );
 
+require_once ASHBPG_PATH . 'includes/migrate.php';
 require_once ASHBPG_PATH . 'includes/post-type.php';
 require_once ASHBPG_PATH . 'includes/admin.php';
 require_once ASHBPG_PATH . 'includes/shortcode.php';

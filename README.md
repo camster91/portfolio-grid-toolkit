@@ -6,12 +6,14 @@ More free plugins from Ashbi: [docs/more-free-plugins.md](docs/more-free-plugins
 
 ## What it does
 
-Ashbi Portfolio Grid gives editors a `portfolio` content type with structured credits and a video URL, then renders those projects anywhere through a single shortcode. Clicking a project opens a native `<dialog>` that plays the YouTube, Vimeo or direct video file. The plugin only adds content and a shortcode: it does not change the site's homepage, navigation, contact page, SEO metadata or theme layout, and it ships no brand assets, fonts, client media or contact details.
+Ashbi Portfolio Grid gives editors a portfolio content type (`ashbpg_project`) with structured credits and a video URL, then renders those projects anywhere through a single shortcode. Clicking a project opens a native `<dialog>` that plays the YouTube, Vimeo or direct video file. The plugin only adds content and a shortcode: it does not change the site's homepage, navigation, contact page, SEO metadata or theme layout, and it ships no brand assets, fonts, client media or contact details.
 
 ## Features
 
-- **Portfolio post type** with title, featured image, revisions and page attributes. If another plugin or theme already registers `portfolio`, that registration is kept and this plugin only attaches its fields and taxonomies.
-- **Collection and Artist taxonomies** (hierarchical collections, flat artists), plus post tags for front-end filtering.
+- **Portfolio post type** (`ashbpg_project`) with title, featured image, revisions and page attributes. Projects have no public URLs of their own; they appear wherever the shortcode is placed.
+- **Prefixed names throughout**: the post type, taxonomies (`ashbpg_collection`, `ashbpg_artist`), meta keys (`ashbpg_client`, `ashbpg_video_link`, ...), option, nonces, AJAX actions and asset handles all start with `ashbpg`, so nothing collides with a theme or another plugin.
+- **Upgrade migration** (`includes/migrate.php`): versions up to 1.1.0 used the generic names `portfolio`, `portfolio_collection`, `portfolio_artist` and `subtitle`, `video_link`, `client`, `agency`, `director`, `editor`, `production_credit` (plus the pre-1.0 `image` and `portfolio_text` fields). On update the plugin renames them in place, in batches of 200 projects per request, then records data version 2 in the `ashbpg_db_version` option. Meta on other content is never touched, term IDs and assignments are kept, and each site of a multisite network migrates itself. Old dashboard URLs (`edit.php?post_type=portfolio`, ...) redirect to the new screens.
+- **Collection and Artist taxonomies** (`ashbpg_collection`, `ashbpg_artist`; hierarchical collections, flat artists), plus post tags for front-end filtering.
 - **Project Details meta box**: grid subtitle, main video URL, and client, agency, director, editor and additional production credits. All fields are registered with `register_post_meta`, exposed to the REST API and sanitized on save.
 - **`[ashbi_portfolio]` shortcode** that renders a 3-column grid (2 columns under 1024px, 1 column under 768px) with optional tag filter buttons.
 - **Accessible video dialog**: native `<dialog>` with focus return, Escape to close, a focus-trap fallback for browsers without `showModal()`, and credits rendered with `textContent` so meta values cannot inject markup.
@@ -19,7 +21,7 @@ Ashbi Portfolio Grid gives editors a `portfolio` content type with structured cr
 - **Admin Overview page** with published and draft counts, quick links and a project checklist.
 - **Scoped asset loading**: the grid CSS and JS load only where a grid is shown: in the `<head>` of singular pages whose content (or Elementor data) contains `[ashbi_portfolio` or `[pgtk_work`, and from the shortcode itself when a grid is rendered elsewhere (widgets, theme templates).
 - **Draft previews**: on an authorized WordPress preview, editors also see projects they can edit. Public visitors only see published projects.
-- **Safe uninstall**: projects, terms and credits are site content and are left in place when the plugin is deleted.
+- **Safe uninstall**: projects, terms and credits are site content and are left in place when the plugin is deleted. Uninstall removes the plugin's data-version option and migration lock on every site, and the Collection hierarchy cache under both the old and new taxonomy names.
 
 ## Requirements
 
@@ -41,7 +43,7 @@ Ashbi Portfolio Grid gives editors a `portfolio` content type with structured cr
 5. Use **Portfolios > Sort Order** to set the display order.
 6. Add `[ashbi_portfolio]` to a page (or an Elementor Shortcode widget).
 
-Do not activate this alongside another plugin that owns the same `portfolio` content model or the `ashbpg_` function prefix. It is a separate plugin, not a drop-in replacement for one that uses different shortcodes or function names.
+Do not activate this alongside another plugin that uses the `ashbpg_` prefix. It is a separate plugin, not a drop-in replacement for one that uses different shortcodes or function names.
 
 ## Usage
 
@@ -79,7 +81,8 @@ A project without a video URL still appears in the grid, but its button is disab
 ```text
 ashbi-portfolio-grid.php   Plugin header, constants, asset registration
 includes/
-  post-type.php              Post type, taxonomies, post meta, meta box, list columns
+  migrate.php                One-time rename of the 1.x generic names to ashbpg_ names
+  post-type.php              Post type, taxonomies, post meta, meta box, list columns, old admin URL redirects
   shortcode.php              [ashbi_portfolio] renderer and credit helpers
   sort.php                   Sort Order admin page and AJAX handler
   admin.php                  Overview page and plugin action link
@@ -87,10 +90,11 @@ assets/
   css/style.css, js/main.js  Front-end grid, filters and video dialog
   css/sort.css, js/sort.js   Sort Order screen
 tests/                       Standalone PHP contract tests
+tests/integration/           Migration test run on real WordPress (wp-env) in CI
 scripts/build-plugin.sh      Builds the release zip into dist/ (honours .distignore)
 scripts/check-versions.sh    Checks header, ASHBPG_VERSION and Stable tag agree
 docs/release-checklist.md    Steps for each release
-uninstall.php                Intentionally keeps all content
+uninstall.php                Removes the plugin's own options; keeps all content
 ```
 
 ## Development and tests
@@ -102,7 +106,13 @@ for test in tests/*-test.php; do php "$test" || break; done
 bash scripts/check-versions.sh
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs these on every push and pull request, along with PHP syntax linting, `node --check` on the JavaScript, the release build and a check of its contents, and WordPress Plugin Check on the unzipped release zip.
+GitHub Actions (`.github/workflows/ci.yml`) runs these on every push and pull request, along with PHP syntax linting, `node --check` on the JavaScript, the release build and a check of its contents, and WordPress Plugin Check on the unzipped release zip. A `wordpress` job starts WordPress with `@wordpress/env` (Docker) and runs `tests/integration/migration.php` with `wp eval-file`, on a single site and again after converting to multisite. Locally, with Docker:
+
+```bash
+npx @wordpress/env start
+npx @wordpress/env run cli wp plugin activate ashbi-portfolio-grid
+npx @wordpress/env run cli wp eval-file wp-content/plugins/ashbi-portfolio-grid/tests/integration/migration.php
+```
 
 Releases to WordPress.org follow [docs/release-checklist.md](docs/release-checklist.md) and are published by `.github/workflows/deploy-wporg.yml`.
 
