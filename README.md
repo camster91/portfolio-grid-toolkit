@@ -93,6 +93,7 @@ tests/                       Standalone PHP contract tests
 tests/integration/           Migration test run on real WordPress (wp-env) in CI
 scripts/build-plugin.sh      Builds the release zip into dist/ (honours .distignore)
 scripts/check-versions.sh    Checks header, ASHBPG_VERSION and Stable tag agree
+scripts/plugin-check-gate.php Fails CI on any Plugin Check error or warning
 docs/release-checklist.md    Steps for each release
 uninstall.php                Removes the plugin's own options; keeps all content
 ```
@@ -106,7 +107,7 @@ for test in tests/*-test.php; do php "$test" || break; done
 bash scripts/check-versions.sh
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs these on every push and pull request, along with PHP syntax linting, `node --check` on the JavaScript, the release build and a check of its contents, and WordPress Plugin Check on the unzipped release zip. A `wordpress` job starts WordPress with `@wordpress/env` (Docker) and runs `tests/integration/migration.php` with `wp eval-file`, on a single site and again after converting to multisite. Locally, with Docker:
+GitHub Actions (`.github/workflows/ci.yml`) runs these on every push and pull request, along with PHP syntax linting, `node --check` on the JavaScript, the release build and a check of its contents, and WordPress Plugin Check on the unzipped release zip (any error or warning fails the job). A `wordpress` job starts WordPress with `@wordpress/env` (Docker) and runs `tests/integration/migration.php` with `wp eval-file`, on a single site and again after converting to multisite. Locally, with Docker:
 
 ```bash
 npx @wordpress/env start
