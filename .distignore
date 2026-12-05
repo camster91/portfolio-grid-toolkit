@@ -8,6 +8,7 @@
 # Development folders.
 /tests
 /docs
+/design
 /scripts
 /node_modules
 /vendor

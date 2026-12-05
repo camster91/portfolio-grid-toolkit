@@ -32,7 +32,7 @@ Ashbi Portfolio Grid gives editors a `portfolio` content type with structured cr
    bash scripts/build-plugin.sh
    ```
 
-   This writes `dist/ashbi-portfolio-grid-<version>.zip`: every file in the repository except those listed in `.distignore` (tests, docs, scripts, dotfiles, `.wordpress-org/`, source maps).
+   This writes `dist/ashbi-portfolio-grid-<version>.zip`: every file in the repository except those listed in `.distignore` (tests, docs, design sources, scripts, dotfiles, `.wordpress-org/`, source maps).
 2. In WordPress, go to **Plugins > Add New > Upload Plugin**, upload the zip and activate it.
 3. Add projects under **Portfolios**. Set a featured image and fill in **Project Details** (at least the video URL).
 4. Optionally assign a Collection, Artist and tags, then publish.

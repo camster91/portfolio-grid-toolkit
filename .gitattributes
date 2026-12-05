@@ -12,5 +12,6 @@
 /.distignore export-ignore
 /tests export-ignore
 /docs export-ignore
+/design export-ignore
 /scripts export-ignore
 /README.md export-ignore
