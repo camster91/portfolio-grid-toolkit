@@ -21,7 +21,7 @@ Release: `x.y.z` · Commit: `<sha>` · Release pull request: `#…` · CI run: `
 
 ## 3. Automated checks (all on the release commit)
 
-- [ ] CI (`.github/workflows/ci.yml`) green: PHP syntax, JavaScript syntax, versions agree, every `tests/*-test.php`, the release-boundary check, and **Plugin Check** on the unzipped release zip (no errors; warnings reviewed and either fixed or noted here with a reason).
+- [ ] CI (`.github/workflows/ci.yml`) green: PHP syntax, JavaScript syntax, versions agree, every `tests/*-test.php`, the release-boundary check, and **Plugin Check** on the unzipped release zip (no errors and no warnings: CI fails on either).
 
 ## 4. Manual QA
 

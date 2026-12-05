@@ -68,7 +68,9 @@ jobs:
 
   plugin-check:
     # Runs WordPress Plugin Check on the exact release zip, as WordPress.org
-    # reviewers do. Errors fail the job; warnings are listed for review.
+    # reviewers do. Any error or warning fails the job: strict mode makes the
+    # action fail on warnings, and the gate step re-checks the results file so
+    # a change in the action's defaults can't let warnings through silently.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -82,3 +84,7 @@ jobs:
         with:
           build-dir: build/ashbi-portfolio-grid
           slug: ashbi-portfolio-grid
+          strict: true
+      - name: Fail on any Plugin Check warning or error
+        if: ${{ !cancelled() }}
+        run: php scripts/plugin-check-gate.php "${{ runner.temp }}/plugin-check-results.txt"
