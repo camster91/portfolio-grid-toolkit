@@ -3,7 +3,7 @@
  * Verify that the release zip holds only runtime files.
  *
  * Builds the plugin from a scratch copy of the repository that also contains
- * files a release must never ship (source maps, dotfiles, directory art,
+ * files a release must never ship (source maps, dotfiles, directory art and its sources,
  * node_modules, tests, docs), then inspects the zip.
  */
 
@@ -38,6 +38,7 @@ $junk = array(
     'assets/css/.DS_Store',
     'assets/.eslintrc.json',
     '.wordpress-org/icon-128x128.png',
+    'design/brand/banner.svg',
     'node_modules/example/index.js',
     'docs/notes.md',
     'tests/extra-test.php',
@@ -70,7 +71,7 @@ foreach ( $files as $file ) {
             ashbpg_package_test_fail( "Release zip contains a dotfile: {$file}" );
         }
     }
-    if ( preg_match( '#^(tests|docs|scripts|node_modules|dist|build)/#', $relative ) ) {
+    if ( preg_match( '#^(tests|docs|design|scripts|node_modules|dist|build)/#', $relative ) ) {
         ashbpg_package_test_fail( "Release zip contains a development folder: {$file}" );
     }
     if ( preg_match( '/\.(map|md|mp4|mov)$/i', $relative ) ) {

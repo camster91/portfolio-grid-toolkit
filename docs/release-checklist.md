@@ -40,6 +40,7 @@ On a staging site running the minimum (WordPress 6.6, PHP 8.2) and the newest Wo
 ## 5. Directory assets
 
 - [ ] `.wordpress-org/` holds `icon-128x128.png`, `icon-256x256.png` (and `icon.svg`), `banner-772x250.png`, `banner-1544x500.png` and `screenshot-1.png` … `screenshot-4.png`, matching the current UI.
+- [ ] Icon and banners are rendered from `design/brand/icon.svg` and `design/brand/banner.svg` with `bash scripts/build-wporg-art.sh` (needs `rsvg-convert`). Edit the SVGs, re-run it and look at each PNG; screenshots are real captures and are not generated.
 - [ ] The `== Screenshots ==` captions in `readme.txt` match the images, in order.
 
 ## 6. Publish
