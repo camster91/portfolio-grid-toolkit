@@ -55,7 +55,7 @@ function wp_get_attachment_image_url() { return ''; }
 function wp_reset_postdata() {}
 function is_wp_error( $thing ) { return false; }
 function disabled( $disabled ) { echo $disabled ? ' disabled="disabled"' : ''; }
-function wp_list_pluck( $list, $field ) { return array_map( fn( $item ) => $item[ $field ], $list ); }
+function wp_list_pluck( $list, $field ) { return array_map( fn( $item ) => is_object( $item ) ? $item->$field : $item[ $field ], $list ); }
 function get_the_terms( $post_id, $taxonomy ) {
     global $ashbpg_test_posts, $ashbpg_test_terms;
     if ( 'post_tag' !== $taxonomy ) {

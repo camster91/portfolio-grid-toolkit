@@ -4,7 +4,7 @@ Tags: portfolio, video portfolio, filterable grid, shortcode, gallery
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ Ashbi Portfolio Grid turns your projects into a clean, filterable grid. Click a 
 * Four looks: Minimal, Editorial, Bold and Glass. One accent color.
 * Light, dark or automatic colors.
 * Filter buttons from your tags, plus Collections and Artists to group work.
-* Drag and drop to set the order.
+* Drag and drop, or use the Move up and Move down buttons, to set the order.
 * Plays YouTube, Vimeo and video files.
 
 **Safe and private**
@@ -65,25 +65,47 @@ Yes. The old `[pgtk_work]` shortcode still works, and your projects, credits and
 
 = What changes when I update from 1.1.0 or earlier? =
 
-Nothing you need to do. Earlier versions stored projects under shared names such as the `portfolio` post type and `client` field, which other themes and plugins also use. After the update the plugin moves your projects, Collections, Artists and credits to its own names (`ashbpg_project` and so on), a few hundred projects per page load, without changing their content, order or IDs. Your shortcodes keep working and old Portfolios bookmarks in the dashboard still open the right screen.
+Earlier versions stored projects under shared names such as the `portfolio` post type and `client` field, which other themes and plugins also use. Version 1.2.0 uses its own names (`ashbpg_project` and so on), so your projects do not show in the grid until you move them.
+
+After the update, administrators see a notice on the dashboard and the Projects screen: "Found N projects from an earlier version of Ashbi Portfolio Grid. Move them over?" Press **Move them over** to move your projects, Collections, Artists and credits to the new names. Nothing changes until you press it. The move keeps their content, order and IDs, and your shortcodes and old Portfolios bookmarks keep working. Large sites move in batches; the notice shows how many are left and finishes in the background.
+
+If those posts are not from this plugin, press **Not mine** and nothing is touched.
 
 = My theme already has a "portfolio" post type. =
 
-The plugin uses its own post type, so the two no longer clash. If you used an earlier version of this plugin with your theme's `portfolio` posts, those posts move to the plugin's post type when you update. Check any pages your theme built from them.
+The plugin uses its own post type, so the two do not clash, and it never moves your theme's `portfolio` posts on its own. If it finds `portfolio` posts it asks first, and warns you when another theme or plugin registers that post type, because moving the posts would take them away from it. Press **Not mine** to leave them alone.
 
 = Does it collect personal data or use outside services? =
 
 No. The plugin adds no cookies, tracking or analytics and stores nothing about visitors. Project credits (client, director and so on) are content you type in, stored with the project like any other post.
 
-When a visitor opens a project with a YouTube or Vimeo link, the video player loads from that service. YouTube videos use the privacy-enhanced youtube-nocookie.com player and Vimeo videos ask Vimeo not to track the visitor, but the service still receives the visitor's IP address. Mention this in your privacy policy if you use those links. Videos you host yourself (MP4 links) load from your own site.
+When a visitor opens a project with a YouTube or Vimeo link, the video player loads from that service. YouTube videos use the privacy-enhanced youtube-nocookie.com player and Vimeo videos ask Vimeo not to track the visitor, but the service still receives the visitor's IP address. Mention this in your privacy policy if you use those links. Videos you host yourself (MP4 links) load from your own site. See **External services** below for details.
 
 = What happens when I deactivate or delete the plugin? =
 
-Deactivating keeps everything. Deleting the plugin also keeps your projects, credits, Collections and Artists, because they are your content. It removes only the small record the plugin keeps of its data version.
+Deactivating keeps everything. Deleting the plugin also keeps your projects, credits, Collections and Artists, because they are your content. It removes only the small records the plugin keeps about its data version and the move from earlier versions.
 
 = Does it work with Elementor? =
 
 Yes. Use a Shortcode widget. In the Elementor editor you see a placeholder. The grid shows in the preview and on the live page.
+
+== External services ==
+
+The plugin connects to an outside service only to play a project's video, and only when a visitor opens a project whose video link points to that service. Nothing is loaded from these services when the grid is shown, and nothing is sent for videos you host yourself.
+
+**YouTube** (by Google), for projects with a YouTube link.
+
+* What it does: plays the video in the pop-up with YouTube's privacy-enhanced player, `https://www.youtube-nocookie.com/embed/`.
+* What is sent, and when: only when a visitor opens the project, their browser requests the player and video from YouTube. YouTube receives the video ID, the visitor's IP address, browser details (user agent) and the address of the page.
+* Terms of service: https://www.youtube.com/t/terms
+* Privacy policy: https://policies.google.com/privacy
+
+**Vimeo**, for projects with a Vimeo link.
+
+* What it does: plays the video in the pop-up with Vimeo's player, `https://player.vimeo.com/video/`, with `dnt=1` set so Vimeo does not track the visitor's session.
+* What is sent, and when: only when a visitor opens the project, their browser requests the player and video from Vimeo. Vimeo receives the video ID, the visitor's IP address, browser details (user agent) and the address of the page.
+* Terms of service: https://vimeo.com/terms
+* Privacy policy: https://vimeo.com/privacy
 
 == Screenshots ==
 
@@ -93,6 +115,16 @@ Yes. Use a Shortcode widget. In the Elementor editor you see a placeholder. The 
 4. Drag-and-drop ordering.
 
 == Changelog ==
+
+= 1.2.0 =
+* Projects, Collections, Artists and credits now use the plugin's own names (`ashbpg_project`, `ashbpg_collection`, `ashbpg_artist`, `ashbpg_client` and so on) instead of names shared with themes and other plugins.
+* Moving data from earlier versions is your choice: a notice offers **Move them over** or **Not mine**, and warns when another theme or plugin uses the `portfolio` post type. Nothing moves on its own, and new sites have nothing to move.
+* Tag filters now hide the projects they filter out, also for tags with non-Latin names or names such as "hidden".
+* Sorting one Collection or Artist no longer changes the order of other grids. Projects with the same order keep a stable order.
+* Sort Order: each project has Move up and Move down buttons for keyboard and screen-reader users, and moves are announced.
+* Videos do not autoplay for visitors who ask for reduced motion.
+* Projects are no longer offered in menus or the toolbar, as they have no page of their own.
+* Accessibility and class-name fixes in the grid.
 
 = 1.1.0 =
 * New name: Ashbi Portfolio Grid.
@@ -108,6 +140,9 @@ Yes. Use a Shortcode widget. In the Elementor editor you see a placeholder. The 
 * First release as Portfolio Grid Toolkit.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Projects now use the plugin's own names. After updating, open the dashboard and press "Move them over" to move your projects from earlier versions (or "Not mine" to leave them). Grids are empty until you do.
 
 = 1.1.0 =
 New name, a visual Grid Studio and new layouts. Your projects and existing shortcodes keep working.
