@@ -1,0 +1,147 @@
+<?php
+/**
+ * Contract test for the markup of grid items: tag filters, ordering and
+ * accessible names.
+ *
+ * Tags are matched through a data-tags attribute of term IDs, never through
+ * CSS classes made from slugs: a non-Latin slug is percent-encoded and would
+ * be stripped, and a tag called "hidden" or "featured" would pick up the
+ * theme's styles for those classes.
+ */
+
+define( 'ABSPATH', __DIR__ );
+
+$ashbpg_test_query_args = array();
+$ashbpg_test_terms      = array(
+    // A Cyrillic tag ("видео"): WordPress stores the slug percent-encoded.
+    7 => (object) array( 'term_id' => 7, 'slug' => '%d0%b2%d0%b8%d0%b4%d0%b5%d0%be', 'name' => 'видео' ),
+    8 => (object) array( 'term_id' => 8, 'slug' => 'hidden', 'name' => 'Hidden' ),
+    9 => (object) array( 'term_id' => 9, 'slug' => 'featured', 'name' => 'Featured' ),
+);
+$ashbpg_test_posts = array(
+    101 => array( 'title' => 'First film', 'tags' => array( 7, 8 ) ),
+    102 => array( 'title' => 'Second film', 'tags' => array( 9 ) ),
+    103 => array( 'title' => 'Untagged film', 'tags' => array() ),
+);
+$ashbpg_test_current = null;
+
+function add_shortcode() {}
+function add_action() {}
+function __( $text ) { return $text; }
+function sanitize_key( $value ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $value ) ); }
+function sanitize_hex_color( $color ) { return preg_match( '/^#([A-Fa-f0-9]{3}){1,2}$/', (string) $color ) ? $color : null; }
+function sanitize_html_class( $class ) { return preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $class ); }
+function shortcode_atts( $pairs, $atts ) { return array_merge( $pairs, array_intersect_key( $atts, $pairs ) ); }
+function sanitize_title( $value ) { return preg_replace( '/[^a-z0-9-]+/', '-', strtolower( trim( (string) $value ) ) ); }
+function sanitize_text_field( $value ) { return trim( strip_tags( (string) $value ) ); }
+function is_preview() { return false; }
+function current_user_can() { return false; }
+function wp_enqueue_style() {}
+function wp_enqueue_script() {}
+function esc_attr( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' ); }
+function esc_attr_e( $text ) { echo esc_attr( $text ); }
+function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' ); }
+function esc_html_e( $text ) { echo esc_html( $text ); }
+function esc_url( $url ) { return (string) $url; }
+function esc_url_raw( $url ) { return (string) $url; }
+function get_post_meta( $post_id, $key ) { return 'ashbpg_video_link' === $key ? 'https://vimeo.com/' . $post_id : ''; }
+function wp_kses_post( $text ) { return $text; }
+function wp_strip_all_tags( $text ) { return strip_tags( $text ); }
+function get_the_ID() { global $ashbpg_test_current; return $ashbpg_test_current; }
+function get_post_status() { return 'publish'; }
+function get_the_title() { global $ashbpg_test_posts, $ashbpg_test_current; return $ashbpg_test_posts[ $ashbpg_test_current ]['title']; }
+function get_the_post_thumbnail_url( $post_id ) { return 'https://example.test/thumb-' . $post_id . '.jpg'; }
+function wp_get_attachment_image_url() { return ''; }
+function wp_reset_postdata() {}
+function is_wp_error( $thing ) { return false; }
+function disabled( $disabled ) { echo $disabled ? ' disabled="disabled"' : ''; }
+function wp_list_pluck( $list, $field ) { return array_map( fn( $item ) => $item[ $field ], $list ); }
+function get_the_terms( $post_id, $taxonomy ) {
+    global $ashbpg_test_posts, $ashbpg_test_terms;
+    if ( 'post_tag' !== $taxonomy ) {
+        return false;
+    }
+    $terms = array_map( fn( $id ) => $ashbpg_test_terms[ $id ], $ashbpg_test_posts[ $post_id ]['tags'] );
+    return $terms ? $terms : false;
+}
+function wp_get_post_terms() {
+    throw new LogicException( 'Use get_the_terms(), which is cached with the query, instead of wp_get_post_terms().' );
+}
+function get_terms() {
+    global $ashbpg_test_terms;
+    return array_values( $ashbpg_test_terms );
+}
+
+class WP_Query {
+    private $ids;
+    public function __construct( $args ) {
+        global $ashbpg_test_query_args, $ashbpg_test_posts;
+        $ashbpg_test_query_args = $args;
+        $this->ids              = array_keys( $ashbpg_test_posts );
+    }
+    public function have_posts() { return ! empty( $this->ids ); }
+    public function the_post() {
+        global $ashbpg_test_current;
+        $ashbpg_test_current = array_shift( $this->ids );
+    }
+}
+
+function ashbpg_items_fail( $message ) {
+    fwrite( STDERR, $message . "\n" );
+    exit( 1 );
+}
+
+require dirname( __DIR__ ) . '/includes/shortcode.php';
+
+$html = ashbpg_work_shortcode( array( 'filters' => 'show' ) );
+
+// Stable order: menu_order first, then a tie-breaker.
+$orderby = $ashbpg_test_query_args['orderby'] ?? null;
+if ( ! is_array( $orderby ) || 'menu_order' !== array_key_first( $orderby ) || 'DESC' !== $orderby['menu_order'] || ! array_intersect( array( 'date', 'ID' ), array_keys( $orderby ) ) ) {
+    ashbpg_items_fail( "The grid query needs menu_order DESC plus a date or ID tie-breaker:\n" . var_export( $orderby, true ) );
+}
+
+// Items carry their tags as data, and only the plugin's own class.
+if ( ! preg_match_all( '/<button\s+class="([^"]*)"[^>]*data-tags="([^"]*)"[^>]*data-title="([^"]*)"/s', $html, $items, PREG_SET_ORDER ) || 3 !== count( $items ) ) {
+    ashbpg_items_fail( "Every item must carry a data-tags attribute:\n{$html}" );
+}
+$expected = array( 'First film' => '7 8', 'Second film' => '9', 'Untagged film' => '' );
+foreach ( $items as $item ) {
+    if ( 'ashbpg-item' !== trim( $item[1] ) ) {
+        ashbpg_items_fail( "Tag slugs must not become classes on an item (got class=\"{$item[1]}\")." );
+    }
+    if ( $expected[ $item[3] ] !== $item[2] ) {
+        ashbpg_items_fail( "{$item[3]} must have data-tags=\"{$expected[ $item[3] ]}\", got \"{$item[2]}\"." );
+    }
+}
+
+// Filter buttons point at the same term IDs and show the readable name.
+foreach ( array( 7 => 'видео', 8 => 'Hidden', 9 => 'Featured' ) as $id => $name ) {
+    if ( ! preg_match( '/data-filter="' . $id . '"[^>]*>\s*' . preg_quote( $name, '/' ) . '\s*</u', $html ) ) {
+        ashbpg_items_fail( "Missing filter button for tag {$id} ({$name})." );
+    }
+}
+if ( false === strpos( $html, 'data-filter="all"' ) ) {
+    ashbpg_items_fail( 'The "All" filter is missing.' );
+}
+
+// Prefixed state class on the selected filter.
+if ( preg_match( '/class="[^"]*(?<![\w-])active(?![\w-])[^"]*"/', $html ) || false === strpos( $html, 'ashbpg-active' ) ) {
+    ashbpg_items_fail( 'The selected filter must use the prefixed ashbpg-active class, not "active".' );
+}
+
+// The grid div is not a landmark, so no aria-label on it; the thumbnail sits
+// inside a button that already has a name, so it is decorative.
+if ( preg_match( '/<div class="ashbpg-grid[^"]*"[^>]*aria-label=/', $html ) ) {
+    ashbpg_items_fail( 'The plain grid <div> must not have an aria-label.' );
+}
+if ( ! preg_match_all( '/<img [^>]*class="ashbpg-thumb"[^>]*>/', $html, $imgs ) || 3 !== count( $imgs[0] ) ) {
+    ashbpg_items_fail( "Expected three thumbnails:\n{$html}" );
+}
+foreach ( $imgs[0] as $img ) {
+    if ( false === strpos( $img, 'alt=""' ) ) {
+        ashbpg_items_fail( "Thumbnails inside a labelled button need alt=\"\": {$img}" );
+    }
+}
+
+echo "Grid item markup contract passed.\n";

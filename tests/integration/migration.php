@@ -5,19 +5,91 @@
  * Run inside a WordPress install with the plugin active, e.g. in CI:
  *   npx wp-env run cli wp eval-file wp-content/plugins/ashbi-portfolio-grid/tests/integration/migration.php
  *
+ * Checks that nothing moves on its own (a theme's own `portfolio` posts are
+ * never taken), that the notice's buttons are nonce- and capability-checked,
+ * and that "Move them over" migrates 1.x data in batches.
  * On a multisite install it also checks that each site migrates its own data.
  * Uses WP_CLI::error() to fail, which exits non-zero.
  */
 
-if ( ! defined( 'WP_CLI' ) || ! function_exists( 'ashbpg_maybe_migrate' ) ) {
+if ( ! defined( 'WP_CLI' ) || ! function_exists( 'ashbpg_check_data_version' ) ) {
     fwrite( STDERR, "Run with wp eval-file, with Ashbi Portfolio Grid active.\n" );
     exit( 1 );
 }
+
+require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
+require_once ABSPATH . 'wp-admin/includes/screen.php';
+
+class Ashbpg_IT_Exit extends Exception {}
+
+// Turn redirects and wp_die() into exceptions so handlers can be called here.
+add_filter(
+    'wp_redirect',
+    function ( $location ) {
+        throw new Ashbpg_IT_Exit( 'redirect:' . $location );
+    },
+    PHP_INT_MAX
+);
+add_filter(
+    'wp_die_handler',
+    function () {
+        return function ( $message, $title = '', $args = array() ) {
+            throw new Ashbpg_IT_Exit( 'die:' . ( is_array( $args ) && isset( $args['response'] ) ? $args['response'] : '' ) );
+        };
+    },
+    PHP_INT_MAX
+);
 
 function ashbpg_it_assert( $condition, $message ) {
     if ( ! $condition ) {
         WP_CLI::error( ( is_multisite() ? '[site ' . get_current_blog_id() . '] ' : '' ) . $message );
     }
+}
+
+/**
+ * Call an admin-post action as admin-post.php would. Returns "redirect:..."
+ * or "die:<status>".
+ *
+ * @param string      $action       Action name.
+ * @param string|null $nonce_action Nonce to send, or null for none.
+ */
+function ashbpg_it_admin_post( $action, $nonce_action ) {
+    $_REQUEST = array( 'action' => $action );
+    if ( null !== $nonce_action ) {
+        $_REQUEST['_wpnonce'] = wp_create_nonce( $nonce_action );
+    }
+    $_POST = $_REQUEST;
+    try {
+        do_action( 'admin_post_' . $action );
+    } catch ( Ashbpg_IT_Exit $exit ) {
+        return $exit->getMessage();
+    } finally {
+        $_REQUEST = array();
+        $_POST    = array();
+    }
+    WP_CLI::error( "{$action} did not redirect or die." );
+}
+
+function ashbpg_it_users() {
+    static $users = null;
+    if ( null === $users ) {
+        $admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID', 'blog_id' => get_main_site_id() ) );
+        $editor = wp_insert_user( array( 'user_login' => 'ashbpg_it_editor_' . wp_rand(), 'user_pass' => wp_generate_password(), 'role' => 'editor' ) );
+        ashbpg_it_assert( $admins && ! is_wp_error( $editor ), 'Could not set up test users.' );
+        $users = array( 'admin' => (int) $admins[0], 'editor' => (int) $editor );
+    }
+    if ( is_multisite() ) {
+        add_user_to_blog( get_current_blog_id(), $users['editor'], 'editor' );
+        grant_super_admin( $users['admin'] );
+    }
+    return $users;
+}
+
+function ashbpg_it_notice() {
+    set_current_screen( 'dashboard' );
+    ob_start();
+    ashbpg_migration_notice();
+    return ob_get_clean();
 }
 
 /**
@@ -53,6 +125,7 @@ function ashbpg_it_seed_legacy() {
         add_post_meta( $id, 'video_link', 'https://vimeo.com/' . ( 100 + $i ) );
         if ( 0 === $i ) {
             add_post_meta( $id, 'portfolio_text', 'Client: Legacy Co' );
+            add_post_meta( $id, '_portfolio_text', 'field_legacy_text' );
         }
         wp_set_object_terms( $id, array( (int) $child['term_id'] ), 'portfolio_collection' );
         wp_set_object_terms( $id, array( (int) $artist['term_id'] ), 'portfolio_artist' );
@@ -83,6 +156,7 @@ function ashbpg_it_seed_legacy() {
     add_post_meta( $menu_item, '_menu_item_object_id', $projects[0] );
 
     delete_option( 'ashbpg_db_version' );
+    delete_option( 'ashbpg_migration_status' );
     wp_cache_flush();
 
     return array(
@@ -112,24 +186,107 @@ function ashbpg_it_snapshot() {
 }
 
 /**
- * Seed, migrate in batches, and check one site.
+ * A theme that registers its own `portfolio` post type and taxonomies, on a
+ * site that never ran an earlier version of this plugin: nothing is touched.
+ */
+function ashbpg_it_run_theme_site() {
+    $users = ashbpg_it_users();
+    register_post_type( 'portfolio', array( 'public' => true, 'label' => 'Theme portfolio' ) );
+    $seed = ashbpg_it_seed_legacy();
+    register_taxonomy( 'portfolio_collection', 'portfolio', array( 'hierarchical' => true ) );
+
+    $before = ashbpg_it_snapshot();
+    for ( $i = 0; $i < 3; $i++ ) {
+        ashbpg_check_data_version();
+    }
+    ashbpg_it_assert( $before === ashbpg_it_snapshot(), "Page loads changed the theme's portfolio data." );
+    ashbpg_it_assert( false === get_option( 'ashbpg_db_version' ) && 'pending' === get_option( 'ashbpg_migration_status' ), 'The site must wait for an administrator.' );
+    ashbpg_it_assert( false === wp_next_scheduled( 'ashbpg_migration_continue' ), 'Nothing may be scheduled before a click.' );
+
+    wp_set_current_user( $users['admin'] );
+    $notice = ashbpg_it_notice();
+    ashbpg_it_assert( false !== strpos( $notice, 'Found 5 projects from an earlier version of Ashbi Portfolio Grid. Move them over?' ), "Notice text is wrong:\n{$notice}" );
+    ashbpg_it_assert( false !== stripos( $notice, 'another theme or plugin' ), 'The notice must warn that another theme or plugin owns portfolio.' );
+    wp_set_current_user( $users['editor'] );
+    ashbpg_it_assert( '' === ashbpg_it_notice(), 'Editors must not see the notice.' );
+
+    // "Not mine": marked current, nothing moved, notice gone for good.
+    wp_set_current_user( $users['admin'] );
+    $result = ashbpg_it_admin_post( 'ashbpg_migrate_dismiss', 'ashbpg_migrate_dismiss' );
+    ashbpg_it_assert( 0 === strpos( $result, 'redirect:' ), "Dismiss did not redirect: {$result}" );
+    ashbpg_it_assert( ASHBPG_DB_VERSION === (int) get_option( 'ashbpg_db_version' ), 'Dismiss must mark the site current.' );
+    ashbpg_check_data_version();
+    ashbpg_it_admin_post( 'ashbpg_migrate', 'ashbpg_migrate' );
+    ashbpg_it_assert( $before === ashbpg_it_snapshot(), "Dismissing (or a stale Move click after it) changed the theme's data." );
+    ashbpg_it_assert( '' === ashbpg_it_notice(), 'The notice must not come back after dismissing.' );
+    wp_set_current_user( 0 );
+
+    foreach ( array_merge( $seed['projects'], array( $seed['post'], $seed['page'], $seed['menu_item'] ) ) as $id ) {
+        wp_delete_post( $id, true );
+    }
+    foreach ( array( $seed['child'], $seed['collection'] ) as $term_id ) {
+        wp_delete_term( $term_id, 'portfolio_collection' );
+    }
+    register_taxonomy( 'portfolio_artist', 'portfolio' );
+    wp_delete_term( $seed['artist'], 'portfolio_artist' );
+    wp_delete_term( $seed['tag'], 'post_tag' );
+    unregister_taxonomy( 'portfolio_collection' );
+    unregister_taxonomy( 'portfolio_artist' );
+    unregister_post_type( 'portfolio' );
+    delete_option( 'ashbpg_db_version' );
+    delete_option( 'ashbpg_migration_status' );
+}
+
+/**
+ * Seed 1.1.0 data, check nothing moves without a click, then migrate in
+ * batches through the notice's button and check one site.
  */
 function ashbpg_it_run_site() {
     global $wpdb;
-    $seed = ashbpg_it_seed_legacy();
+    $users = ashbpg_it_users();
+    $seed  = ashbpg_it_seed_legacy();
 
+    // No click: nothing moves.
+    $before = ashbpg_it_snapshot();
+    ashbpg_check_data_version();
+    ashbpg_check_data_version();
+    ashbpg_it_assert( $before === ashbpg_it_snapshot(), 'Legacy data moved without a click.' );
+
+    // Rejected clicks: no nonce, wrong nonce, no capability.
+    wp_set_current_user( $users['admin'] );
+    ashbpg_it_assert( 'die:403' === ashbpg_it_admin_post( 'ashbpg_migrate', null ), 'A request without a nonce must be rejected.' );
+    ashbpg_it_assert( 'die:403' === ashbpg_it_admin_post( 'ashbpg_migrate', 'ashbpg_migrate_dismiss' ), 'A request with the wrong nonce must be rejected.' );
+    wp_set_current_user( $users['editor'] );
+    ashbpg_it_assert( 'die:403' === ashbpg_it_admin_post( 'ashbpg_migrate', 'ashbpg_migrate' ), 'An editor must not be able to start the move.' );
+    ashbpg_it_assert( 'die:403' === ashbpg_it_admin_post( 'ashbpg_migrate_dismiss', 'ashbpg_migrate_dismiss' ), 'An editor must not be able to dismiss.' );
+    ashbpg_it_assert( $before === ashbpg_it_snapshot() && 'pending' === get_option( 'ashbpg_migration_status' ), 'A rejected request changed data.' );
+
+    // The click: one batch of two per request, continued through the notice.
+    wp_set_current_user( $users['admin'] );
     $batch = function () {
         return 2;
     };
+    $time  = function () {
+        return 0;
+    };
     add_filter( 'ashbpg_migration_batch_size', $batch );
+    add_filter( 'ashbpg_migration_time_limit', $time );
     $runs = 0;
     while ( (int) get_option( 'ashbpg_db_version' ) < ASHBPG_DB_VERSION && $runs < 10 ) {
-        ashbpg_maybe_migrate();
+        $result = ashbpg_it_admin_post( 'ashbpg_migrate', 'ashbpg_migrate' );
+        ashbpg_it_assert( 0 === strpos( $result, 'redirect:' ), "Move did not redirect: {$result}" );
+        if ( 0 === $runs ) {
+            ashbpg_it_assert( false !== wp_next_scheduled( 'ashbpg_migration_continue' ), 'An unfinished move must schedule cron to continue.' );
+        }
         $runs++;
     }
     remove_filter( 'ashbpg_migration_batch_size', $batch );
+    remove_filter( 'ashbpg_migration_time_limit', $time );
+    wp_set_current_user( 0 );
     ashbpg_it_assert( 3 === $runs, "Five projects in batches of two should take three requests, took {$runs}." );
     ashbpg_it_assert( ASHBPG_DB_VERSION === (int) get_option( 'ashbpg_db_version' ), 'Data version was not recorded.' );
+    ashbpg_it_assert( false === wp_next_scheduled( 'ashbpg_migration_continue' ), 'A finished move must unschedule cron.' );
+    ashbpg_it_assert( false === get_option( 'ashbpg_migration_lock' ), 'The lock was not released.' );
 
     // Every project moved, with its status, order and credits.
     ashbpg_it_assert( 0 === (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s", 'portfolio' ) ), 'Legacy portfolio rows remain.' );
@@ -151,6 +308,7 @@ function ashbpg_it_run_site() {
         ashbpg_it_assert( array( $seed['tag'] ) === array_map( 'intval', $tags ), "Project {$id} lost its tag." );
     }
     ashbpg_it_assert( 'Client: Legacy Co' === get_post_meta( $seed['projects'][0], 'ashbpg_legacy_credits', true ), 'Legacy credits were not moved.' );
+    ashbpg_it_assert( 'field_legacy_text' === get_post_meta( $seed['projects'][0], '_ashbpg_legacy_credits', true ) && '' === get_post_meta( $seed['projects'][0], '_portfolio_text', true ), 'The ACF reference key did not move with its value.' );
 
     // Terms keep their IDs, slugs and hierarchy.
     $child = get_term( $seed['child'], 'ashbpg_collection' );
@@ -165,9 +323,11 @@ function ashbpg_it_run_site() {
 
     // Running again changes nothing.
     $before = ashbpg_it_snapshot();
-    ashbpg_maybe_migrate();
-    delete_option( 'ashbpg_db_version' );
-    ashbpg_maybe_migrate();
+    ashbpg_check_data_version();
+    wp_set_current_user( $users['admin'] );
+    ashbpg_it_admin_post( 'ashbpg_migrate', 'ashbpg_migrate' );
+    wp_set_current_user( 0 );
+    ashbpg_migration_cron();
     ashbpg_it_assert( $before === ashbpg_it_snapshot(), 'Running the migration again changed data.' );
 
     // The old shortcode still renders the migrated projects.
@@ -195,6 +355,8 @@ function ashbpg_it_run_site() {
     wp_delete_term( $seed['tag'], 'post_tag' );
 }
 
+ashbpg_it_run_theme_site();
+WP_CLI::log( 'A theme\'s own portfolio posts are left alone.' );
 ashbpg_it_run_site();
 WP_CLI::log( 'Single site migration passed.' );
 
