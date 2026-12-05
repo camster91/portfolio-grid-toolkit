@@ -120,6 +120,8 @@
 
 .ashbpg-sort-actions {
     flex: 0 0 auto;
+    display: flex;
+    gap: 4px;
 }
 
 .ashbpg-sort-status {

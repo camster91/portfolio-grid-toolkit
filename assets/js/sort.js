@@ -28,21 +28,37 @@
             return ids;
         }
 
-        function renumberMeta() {
-            var total = $list.children('li').length;
-            $list.children('li').each(function (index) {
-                $(this).find('.ashbpg-sort-meta').text('#' + (total - index));
+        // Show the menu_order values the server actually saved. The set keeps
+        // its own values, so they are not simply N..1.
+        function renumberMeta(orders) {
+            $list.children('li').each(function () {
+                var id = String($(this).data('id'));
+                if (orders && Object.prototype.hasOwnProperty.call(orders, id)) {
+                    $(this).find('.ashbpg-sort-meta').text('#' + orders[id]);
+                }
             });
         }
 
-        function saveOrder() {
+        function format(template) {
+            var args = Array.prototype.slice.call(arguments, 1);
+            var next = 0;
+            return String(template).replace(/%(?:(\d+)\$)?s/g, function (match, position) {
+                var value = position ? args[Number(position) - 1] : args[next++];
+                return value === undefined ? '' : String(value);
+            });
+        }
+
+        var announcement = '';
+
+        function saveOrder(message) {
+            announcement = message || '';
             if (inFlight) {
                 pendingSave = true;
                 return;
             }
 
             inFlight = true;
-            setStatus(AshbiPortfolioGridSort.i18n.saving, 'saving');
+            setStatus((announcement ? announcement + ' ' : '') + AshbiPortfolioGridSort.i18n.saving, 'saving');
 
             $.post(AshbiPortfolioGridSort.ajaxUrl, {
                 action: 'ashbpg_save_order',
@@ -54,7 +70,10 @@
             })
                 .done(function (response) {
                     if (response && response.success) {
-                        setStatus(AshbiPortfolioGridSort.i18n.saved, 'saved');
+                        if (response.data && response.data.orders) {
+                            renumberMeta(response.data.orders);
+                        }
+                        setStatus((announcement ? announcement + ' ' : '') + AshbiPortfolioGridSort.i18n.saved, 'saved');
                         if (saveTimer) {
                             clearTimeout(saveTimer);
                         }
@@ -72,7 +91,7 @@
                     inFlight = false;
                     if (pendingSave) {
                         pendingSave = false;
-                        saveOrder();
+                        saveOrder(announcement);
                     }
                 });
         }
@@ -84,9 +103,37 @@
             axis: 'y',
             opacity: 0.9,
             update: function () {
-                renumberMeta();
                 saveOrder();
             }
+        });
+
+        // Keyboard and screen-reader users: Move up / Move down buttons do
+        // what dragging does, keep focus on the moved item and announce it
+        // through the #ashbpg-sort-status live region.
+        $list.on('click', '.ashbpg-sort-move', function (event) {
+            event.preventDefault();
+            var $button = $(this);
+            var direction = $button.attr('data-direction');
+            var $item = $button.closest('li');
+            var $target = direction === 'up' ? $item.prev('li') : $item.next('li');
+            if (!$target.length) {
+                return;
+            }
+
+            if (direction === 'up') {
+                $item.insertBefore($target);
+            } else {
+                $item.insertAfter($target);
+            }
+
+            // Keep focus on a usable button of the moved item.
+            var $same = $item.find('.ashbpg-sort-move[data-direction="' + direction + '"]');
+            var atEdge = direction === 'up' ? !$item.prev('li').length : !$item.next('li').length;
+            (atEdge ? $item.find('.ashbpg-sort-move').not($same) : $same).trigger('focus');
+
+            var $items = $list.children('li');
+            var title = $item.attr('data-title') || AshbiPortfolioGridSort.i18n.untitled;
+            saveOrder(format(AshbiPortfolioGridSort.i18n.moved, title, $items.index($item) + 1, $items.length));
         });
     });
 })(jQuery);
