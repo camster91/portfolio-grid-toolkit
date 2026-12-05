@@ -29,14 +29,15 @@ On a staging site running the minimum (WordPress 6.6, PHP 8.2) and the newest Wo
 
 - [ ] Fresh install and activation; **Portfolios → Grid Studio** loads with a live preview.
 - [ ] Update from the previous release: existing projects, credits, order and shortcodes (`[ashbi_portfolio]` and the old `[pgtk_work]`) render unchanged.
-- [ ] Update from 1.1.0 on a copy of a real site: after one page load (more on large sites) no `portfolio`, `portfolio_collection` or `portfolio_artist` rows remain, `ashbpg_db_version` is `2`, Collections and Artists keep their projects, and an old bookmark to `edit.php?post_type=portfolio` opens the projects list.
+- [ ] Update from 1.1.0 on a copy of a real site: page loads alone move nothing; an administrator sees "Found N projects … Move them over?" on the dashboard and Projects screens; after **Move them over** (and the notice's Continue / cron on large sites) no `portfolio`, `portfolio_collection` or `portfolio_artist` rows remain, `ashbpg_db_version` is `2`, Collections and Artists keep their projects, and an old bookmark to `edit.php?post_type=portfolio` opens the projects list.
+- [ ] Fresh install on a site whose theme registers its own `portfolio` post type with posts: activation moves nothing, the notice warns that another theme or plugin owns `portfolio`, and **Not mine** hides it for good without touching any post.
 - [ ] Add a project → set order in **Sort Order** → copy a shortcode from Grid Studio → paste into a page (Shortcode block, classic editor, Elementor Shortcode widget) → open a project's video (YouTube, Vimeo and an MP4).
 - [ ] A grid in a widget or theme template is styled and its pop-up works.
 - [ ] A page without the shortcode loads none of the plugin's CSS or JS.
 - [ ] Block theme and classic theme.
 - [ ] Current Chrome, Firefox and Safari; record exact versions.
 - [ ] Keyboard pass of the grid, filters and pop-up (focus returns to the project on close).
-- [ ] Deactivate keeps projects; delete keeps projects, credits, Collections and Artists and removes only `ashbpg_db_version`.
+- [ ] Deactivate keeps projects; delete keeps projects, credits, Collections and Artists and removes only the plugin's own options (`ashbpg_db_version`, `ashbpg_migration_status`, `ashbpg_migration_lock`) and its scheduled migration step.
 
 ## 5. Directory assets
 

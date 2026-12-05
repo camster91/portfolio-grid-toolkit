@@ -95,6 +95,13 @@ if ( false !== $args['rewrite'] || false !== $args['has_archive'] || true !== $a
     exit( 1 );
 }
 
+// Projects cannot be viewed on their own, so they must not be offered as
+// menu items or under "+ New"/"View" in the toolbar (dead links).
+if ( false !== ( $args['show_in_nav_menus'] ?? null ) || false !== ( $args['show_in_admin_bar'] ?? null ) ) {
+    fwrite( STDERR, "Projects must set show_in_nav_menus and show_in_admin_bar to false.\n" );
+    exit( 1 );
+}
+
 foreach ( array( 'title', 'thumbnail', 'page-attributes', 'revisions' ) as $support ) {
     if ( ! in_array( $support, $args['supports'], true ) ) {
         fwrite( STDERR, "Missing portfolio support: {$support}.\n" );

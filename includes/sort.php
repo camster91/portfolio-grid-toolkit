@@ -1,15 +1,15 @@
 <?php
 /**
- * Ashbi Portfolio Grid Portfolio — Drag-and-Drop Sort Page
+ * Ashbi Portfolio Grid — Sort Order screen
  *
- * Adds a top-level "Sort" submenu under Portfolio (CPT) where content managers can
- * drag-and-drop portfolio items to set menu_order. Saves on drop via AJAX.
+ * Adds a "Sort Order" submenu under Projects where content managers set the
+ * order of one Collection/Artist/status set, by dragging or with each item's
+ * Move up / Move down buttons. Saves after every change via AJAX.
  *
  * Hooks:
- *   - admin_menu                    : register page
- *   - admin_enqueue_scripts         : enqueue jQuery UI Sortable + our CSS
+ *   - admin_menu                 : register page
+ *   - admin_enqueue_scripts      : enqueue jQuery UI Sortable + our CSS
  *   - wp_ajax_ashbpg_save_order  : persist new menu_order values
- *   - wp_ajax_ashbpg_get_order   : re-fetch list (for re-render after drop)
  *
  * Capability: edit_others_posts (global ordering affects every published item).
  * Nonce: ashbpg_sort_nonce (per-page scoped action).
@@ -68,6 +68,12 @@ function ashbpg_sort_enqueue( $hook ) {
             'saved'    => __( 'Saved', 'ashbi-portfolio-grid' ),
             'error'    => __( 'Could not save order. Refresh and try again.', 'ashbi-portfolio-grid' ),
             'untitled' => __( '(untitled)', 'ashbi-portfolio-grid' ),
+            /* translators: %s: project title. */
+            'moveUp'   => __( 'Move “%s” up', 'ashbi-portfolio-grid' ),
+            /* translators: %s: project title. */
+            'moveDown' => __( 'Move “%s” down', 'ashbi-portfolio-grid' ),
+            /* translators: 1: project title, 2: new position, 3: number of projects. */
+            'moved'    => __( '“%1$s” moved to position %2$s of %3$s.', 'ashbi-portfolio-grid' ),
         ),
     ) );
 }
@@ -100,8 +106,12 @@ function ashbpg_sort_query_args( $context, $fields = '' ) {
         'post_type'      => 'ashbpg_project',
         'post_status'    => $context['post_status'],
         'posts_per_page' => -1,
-        'orderby'        => 'menu_order',
-        'order'          => 'DESC',
+        // Same order as the grid, ties included (see ashbpg_work_shortcode()).
+        'orderby'        => array(
+            'menu_order' => 'DESC',
+            'date'       => 'DESC',
+            'ID'         => 'DESC',
+        ),
         'no_found_rows'  => true,
     );
 
@@ -166,7 +176,7 @@ function ashbpg_sort_render_page() {
     <div class="wrap ashbpg-sort-wrap">
         <h1><?php esc_html_e( 'Sort Portfolio Order', 'ashbi-portfolio-grid' ); ?></h1>
         <p class="description">
-            <?php esc_html_e( 'Choose one portfolio set, then drag its items into display order. Top of the list = first in that grid. Saves automatically.', 'ashbi-portfolio-grid' ); ?>
+            <?php esc_html_e( 'Choose one portfolio set, then drag its items, or use Move up and Move down, into display order. Top of the list = first in that grid. Saves automatically.', 'ashbi-portfolio-grid' ); ?>
         </p>
 
         <form class="ashbpg-sort-filters" method="get">
@@ -206,10 +216,16 @@ function ashbpg_sort_render_page() {
         <?php else : ?>
             <ul id="ashbpg-sort-list" class="ashbpg-sort-list" aria-label="<?php esc_attr_e( 'Sortable portfolio items', 'ashbi-portfolio-grid' ); ?>">
                 <?php foreach ( $items as $item ) :
-                    $thumb     = get_the_post_thumbnail_url( $item->ID, 'thumbnail' );
-                    $edit_link = get_edit_post_link( $item->ID, 'raw' );
+                    $thumb      = get_the_post_thumbnail_url( $item->ID, 'thumbnail' );
+                    $edit_link  = get_edit_post_link( $item->ID, 'raw' );
+                    $title      = get_the_title( $item->ID );
+                    $name       = $title ? $title : __( '(untitled)', 'ashbi-portfolio-grid' );
+                    /* translators: %s: project title. */
+                    $up_label   = sprintf( __( 'Move “%s” up', 'ashbi-portfolio-grid' ), $name );
+                    /* translators: %s: project title. */
+                    $down_label = sprintf( __( 'Move “%s” down', 'ashbi-portfolio-grid' ), $name );
                     ?>
-                    <li class="ashbpg-sort-item" data-id="<?php echo esc_attr( $item->ID ); ?>">
+                    <li class="ashbpg-sort-item" data-id="<?php echo esc_attr( $item->ID ); ?>" data-title="<?php echo esc_attr( $name ); ?>">
                         <span class="ashbpg-sort-handle" aria-hidden="true">⋮⋮</span>
                         <span class="ashbpg-sort-thumb">
                             <?php if ( $thumb ) : ?>
@@ -219,13 +235,12 @@ function ashbpg_sort_render_page() {
                             <?php endif; ?>
                         </span>
                         <span class="ashbpg-sort-title">
-                            <?php
-                            $title = get_the_title( $item->ID );
-                            echo $title ? esc_html( $title ) : '<em>' . esc_html__( '(untitled)', 'ashbi-portfolio-grid' ) . '</em>';
-                            ?>
+                            <?php echo $title ? esc_html( $title ) : '<em>' . esc_html__( '(untitled)', 'ashbi-portfolio-grid' ) . '</em>'; ?>
                         </span>
                         <span class="ashbpg-sort-meta">#<?php echo (int) $item->menu_order; ?></span>
                         <span class="ashbpg-sort-actions">
+                            <button type="button" class="button button-small ashbpg-sort-move" data-direction="up" aria-label="<?php echo esc_attr( $up_label ); ?>"><span aria-hidden="true">↑</span> <?php esc_html_e( 'Up', 'ashbi-portfolio-grid' ); ?></button>
+                            <button type="button" class="button button-small ashbpg-sort-move" data-direction="down" aria-label="<?php echo esc_attr( $down_label ); ?>"><span aria-hidden="true">↓</span> <?php esc_html_e( 'Down', 'ashbi-portfolio-grid' ); ?></button>
                             <?php if ( $edit_link ) : ?>
                                 <a href="<?php echo esc_url( $edit_link ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'ashbi-portfolio-grid' ); ?></a>
                             <?php endif; ?>
@@ -267,8 +282,11 @@ function ashbpg_sort_save_order() {
     // Require the complete current scoped set. This prevents a stale or
     // tampered request from creating duplicate menu_order values or silently
     // omitting a project from that collection/artist/status view.
-    $expected_ids = get_posts( ashbpg_sort_query_args( $context, 'ids' ) );
-    $expected_ids = array_map( 'intval', $expected_ids );
+    $existing = array();
+    foreach ( get_posts( ashbpg_sort_query_args( $context ) ) as $post ) {
+        $existing[ (int) $post->ID ] = (int) $post->menu_order;
+    }
+    $expected_ids = array_keys( $existing );
 
     $submitted_set = $ids;
     sort( $submitted_set, SORT_NUMERIC );
@@ -283,13 +301,17 @@ function ashbpg_sort_save_order() {
         }
     }
 
-    // First item = highest menu_order. With N items, top gets N, bottom gets 1.
-    $count   = count( $ids );
+    // Reuse this set's own menu_order values in the new order, so projects
+    // in other Collections' and Artists' grids keep their places.
+    $orders  = ashbpg_sort_assign_orders( $ids, $existing );
     $updated = 0;
-    foreach ( $ids as $index => $id ) {
+    foreach ( $orders as $id => $menu_order ) {
+        if ( $existing[ $id ] === $menu_order ) {
+            continue;
+        }
         $result = wp_update_post( array(
             'ID'         => $id,
-            'menu_order' => $count - $index,
+            'menu_order' => $menu_order,
         ), true );
         if ( ! is_wp_error( $result ) ) {
             $updated++;
@@ -298,6 +320,30 @@ function ashbpg_sort_save_order() {
 
     wp_send_json_success( array(
         'updated' => $updated,
-        'total'   => $count,
+        'total'   => count( $ids ),
+        'orders'  => $orders,
     ) );
+}
+
+/**
+ * New menu_order values for one set: the set's existing values, highest
+ * first, handed out in the new order. Ties (new projects are all 0) are
+ * spread upwards from the lowest value so the new order sticks.
+ *
+ * @param int[]           $ids      Project IDs in their new order, first = top.
+ * @param array<int, int> $existing Project ID => current menu_order.
+ * @return array<int, int> Project ID => new menu_order, in list order.
+ */
+function ashbpg_sort_assign_orders( $ids, $existing ) {
+    $values = array_values( array_map( 'intval', $existing ) );
+    rsort( $values, SORT_NUMERIC );
+    for ( $i = count( $values ) - 2; $i >= 0; $i-- ) {
+        $values[ $i ] = max( $values[ $i ], $values[ $i + 1 ] + 1 );
+    }
+
+    $orders = array();
+    foreach ( array_values( $ids ) as $index => $id ) {
+        $orders[ (int) $id ] = $values[ $index ];
+    }
+    return $orders;
 }

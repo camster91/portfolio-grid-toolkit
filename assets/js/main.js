@@ -59,10 +59,13 @@
             return null;
         }
 
+        // Visitors who ask for reduced motion press play themselves.
+        var autoplay = !prefersReducedMotion;
+
         var youtubeId = getYouTubeId(url);
         if (youtubeId) {
             var youtube = document.createElement('iframe');
-            youtube.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(youtubeId) + '?autoplay=1&rel=0';
+            youtube.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(youtubeId) + '?' + (autoplay ? 'autoplay=1&' : '') + 'rel=0';
             youtube.title = label;
             youtube.setAttribute('frameborder', '0');
             youtube.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
@@ -73,7 +76,7 @@
         var vimeoId = getVimeoId(url);
         if (vimeoId) {
             var vimeo = document.createElement('iframe');
-            vimeo.src = 'https://player.vimeo.com/video/' + encodeURIComponent(vimeoId) + '?autoplay=1&dnt=1';
+            vimeo.src = 'https://player.vimeo.com/video/' + encodeURIComponent(vimeoId) + '?' + (autoplay ? 'autoplay=1&' : '') + 'dnt=1';
             vimeo.title = label;
             vimeo.setAttribute('frameborder', '0');
             vimeo.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
@@ -84,7 +87,7 @@
         var video = document.createElement('video');
         video.src = url.href;
         video.controls = true;
-        video.autoplay = true;
+        video.autoplay = autoplay;
         video.playsInline = true;
         video.preload = 'metadata';
         video.setAttribute('aria-label', label);
@@ -104,16 +107,16 @@
             }
 
             var block = document.createElement('div');
-            block.className = 'caption-block';
+            block.className = 'ashbpg-caption-block';
             var separator = text.indexOf(':');
 
             if (separator > 0) {
                 var label = document.createElement('span');
-                label.className = 'caption-label';
+                label.className = 'ashbpg-caption-label';
                 label.textContent = text.slice(0, separator + 1);
 
                 var value = document.createElement('span');
-                value.className = 'caption-value';
+                value.className = 'ashbpg-caption-value';
                 value.textContent = text.slice(separator + 1).trim();
 
                 block.appendChild(label);
@@ -271,7 +274,7 @@
                 modalClose.focus();
             }
 
-            if (media && media.tagName === 'VIDEO') {
+            if (media && media.tagName === 'VIDEO' && !prefersReducedMotion) {
                 var playPromise = media.play();
                 if (playPromise && typeof playPromise.catch === 'function') {
                     playPromise.catch(function () {
@@ -316,12 +319,14 @@
                 var filter = button.getAttribute('data-filter') || 'all';
                 filterButtons.forEach(function (filterButton) {
                     var selected = filterButton === button;
-                    filterButton.classList.toggle('active', selected);
+                    filterButton.classList.toggle('ashbpg-active', selected);
                     filterButton.setAttribute('aria-pressed', selected ? 'true' : 'false');
                 });
 
                 items.forEach(function (item) {
-                    var visible = filter === 'all' || item.classList.contains(filter);
+                    // data-tags holds the item's tag IDs, separated by spaces.
+                    var tags = (item.getAttribute('data-tags') || '').split(/\s+/);
+                    var visible = filter === 'all' || tags.indexOf(filter) !== -1;
                     item.hidden = !visible;
                     item.classList.toggle('is-filtered-out', !visible);
                 });

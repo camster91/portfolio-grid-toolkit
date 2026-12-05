@@ -129,8 +129,13 @@ function ashbpg_work_shortcode( $atts ) {
     $args = array(
         'post_type'      => 'ashbpg_project',
         'posts_per_page' => $posts_per_page,
-        'orderby'        => 'menu_order',
-        'order'          => 'DESC',
+        // Ties (new projects all have menu_order 0) fall back to newest
+        // first, then ID, so the order is the same on every page load.
+        'orderby'        => array(
+            'menu_order' => 'DESC',
+            'date'       => 'DESC',
+            'ID'         => 'DESC',
+        ),
         'post_status'    => $post_status,
         'no_found_rows'  => true,
     );
@@ -191,10 +196,12 @@ function ashbpg_work_shortcode( $atts ) {
                 }
             }
 
-            $categories     = wp_get_post_terms( $post_id, 'post_tag', array( 'fields' => 'slugs' ) );
-            $category_slugs = array();
-            if ( ! is_wp_error( $categories ) && ! empty( $categories ) ) {
-                $category_slugs = array_values( array_filter( array_map( 'sanitize_html_class', $categories ) ) );
+            // Tag IDs, not slugs: slugs can be percent-encoded (non-Latin
+            // tags) and must not become classes ("hidden", "featured").
+            $tags    = get_the_terms( $post_id, 'post_tag' );
+            $tag_ids = array();
+            if ( $tags && ! is_wp_error( $tags ) ) {
+                $tag_ids = array_map( 'intval', wp_list_pluck( $tags, 'term_id' ) );
             }
 
             $items[] = array(
@@ -205,7 +212,7 @@ function ashbpg_work_shortcode( $atts ) {
                 'thumbnail'      => $thumbnail ? esc_url( $thumbnail ) : '',
                 'caption_lines'  => ashbpg_get_caption_lines( $post_id ),
                 'grid_subtitle'  => 'artist' === $variant ? ashbpg_get_artist_grid_subtitle( $post_id ) : '',
-                'category_slugs' => $category_slugs,
+                'tag_ids'        => $tag_ids,
             );
         }
         wp_reset_postdata();
@@ -241,21 +248,20 @@ function ashbpg_work_shortcode( $atts ) {
         <?php endif; ?>
         <?php if ( $show_filters && ! empty( $filter_terms ) ) : ?>
             <nav class="ashbpg-filters ashbpg-pills" aria-label="<?php esc_attr_e( 'Filter portfolio projects', 'ashbi-portfolio-grid' ); ?>">
-                <button class="ashbpg-filter-btn ashbpg-pill active" type="button" data-filter="all" aria-pressed="true">
+                <button class="ashbpg-filter-btn ashbpg-pill ashbpg-active" type="button" data-filter="all" aria-pressed="true">
                     <?php esc_html_e( 'All', 'ashbi-portfolio-grid' ); ?>
                 </button>
                 <?php foreach ( $filter_terms as $term ) : ?>
-                    <button class="ashbpg-filter-btn ashbpg-pill" type="button" data-filter="<?php echo esc_attr( $term->slug ); ?>" aria-pressed="false">
+                    <button class="ashbpg-filter-btn ashbpg-pill" type="button" data-filter="<?php echo esc_attr( (string) (int) $term->term_id ); ?>" aria-pressed="false">
                         <?php echo esc_html( $term->name ); ?>
                     </button>
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>
 
-        <div class="ashbpg-grid ashbpg-layout-<?php echo esc_attr( $style['layout'] ); ?>" aria-label="<?php esc_attr_e( 'Portfolio projects', 'ashbi-portfolio-grid' ); ?>">
+        <div class="ashbpg-grid ashbpg-layout-<?php echo esc_attr( $style['layout'] ); ?>">
             <?php if ( ! empty( $items ) ) : ?>
                 <?php foreach ( $items as $item ) :
-                    $item_classes = implode( ' ', $item['category_slugs'] );
                     $caption       = implode( "\n", $item['caption_lines'] );
                     /* translators: %s: project title. */
                     $aria_label    = sprintf( __( 'View %s project video', 'ashbi-portfolio-grid' ), $item['title'] );
@@ -263,8 +269,9 @@ function ashbpg_work_shortcode( $atts ) {
                     $video_label   = sprintf( __( '%s project video', 'ashbi-portfolio-grid' ), $item['title'] );
                     ?>
                     <button
-                        class="ashbpg-item <?php echo esc_attr( $item_classes ); ?>"
+                        class="ashbpg-item"
                         type="button"
+                        data-tags="<?php echo esc_attr( implode( ' ', $item['tag_ids'] ) ); ?>"
                         data-video="<?php echo esc_url( $item['main_video'] ); ?>"
                         data-caption="<?php echo esc_attr( $caption ); ?>"
                         data-title="<?php echo esc_attr( $item['title'] ); ?>"
@@ -276,7 +283,7 @@ function ashbpg_work_shortcode( $atts ) {
                         <span class="ashbpg-item-inner">
                             <span class="ashbpg-media">
                                 <?php if ( $item['thumbnail'] ) : ?>
-                                    <img src="<?php echo esc_url( $item['thumbnail'] ); ?>" alt="<?php echo esc_attr( $item['title'] ); ?>" class="ashbpg-thumb" loading="lazy" decoding="async">
+                                    <img src="<?php echo esc_url( $item['thumbnail'] ); ?>" alt="" class="ashbpg-thumb" loading="lazy" decoding="async">
                                 <?php endif; ?>
                             </span>
                             <span class="ashbpg-info">

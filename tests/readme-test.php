@@ -52,4 +52,62 @@ if ( false === stripos( $readme, 'youtube' ) || false === stripos( $readme, 'vim
     ashbpg_readme_test_fail( 'readme.txt must explain, in a privacy FAQ, what happens when a visitor plays a YouTube or Vimeo video.' );
 }
 
+// 1.2.0: the version that renames the stored data and asks before moving it.
+if ( '1.2.0' !== ashbpg_readme_field( $readme, 'Stable tag' ) || '1.2.0' !== ashbpg_readme_field( $main, 'Version' ) ) {
+    ashbpg_readme_test_fail( 'This release is 1.2.0: plugin header Version and readme Stable tag must say so.' );
+}
+if ( ! preg_match( "/define\\( 'ASHBPG_VERSION', '1\\.2\\.0' \\);/", $main ) ) {
+    ashbpg_readme_test_fail( 'ASHBPG_VERSION must be 1.2.0.' );
+}
+
+function ashbpg_readme_section( $readme, $name ) {
+    return preg_match( '/^== ' . preg_quote( $name, '/' ) . ' ==\R(.*?)(?=^== |\z)/ms', $readme, $m ) ? $m[1] : '';
+}
+function ashbpg_readme_entry( $section, $version ) {
+    return preg_match( '/^= ' . preg_quote( $version, '/' ) . ' =\R(.*?)(?=^= |\z)/ms', $section, $m ) ? trim( $m[1] ) : '';
+}
+
+$changelog = ashbpg_readme_entry( ashbpg_readme_section( $readme, 'Changelog' ), '1.2.0' );
+$notice    = ashbpg_readme_entry( ashbpg_readme_section( $readme, 'Upgrade Notice' ), '1.2.0' );
+if ( '' === $changelog || false === stripos( $changelog, 'ashbpg_project' ) || false === stripos( $changelog, 'move' ) ) {
+    ashbpg_readme_test_fail( 'The 1.2.0 changelog must describe the rename to ashbpg_ names and the "move my projects" step.' );
+}
+if ( '' === $notice || strlen( $notice ) > 300 || false === stripos( $notice, 'move' ) ) {
+    ashbpg_readme_test_fail( 'The 1.2.0 Upgrade Notice must tell upgraders to move their projects, in at most 300 characters.' );
+}
+
+// The FAQ must describe the button, not an automatic move.
+$faq = ashbpg_readme_section( $readme, 'Frequently Asked Questions' );
+foreach ( array( 'Nothing you need to do', 'a few hundred projects per page load', 'move to the plugin\'s post type when you update' ) as $stale ) {
+    if ( false !== stripos( $faq, $stale ) ) {
+        ashbpg_readme_test_fail( "The FAQ still says the move is automatic: \"{$stale}\"." );
+    }
+}
+if ( false === stripos( $faq, 'Move them over' ) || false === stripos( $faq, 'Not mine' ) ) {
+    ashbpg_readme_test_fail( 'The FAQ must explain the "Move them over" and "Not mine" buttons.' );
+}
+
+// WordPress.org guideline 7: a dedicated section for every outside service.
+$services = ashbpg_readme_section( $readme, 'External services' );
+if ( '' === $services ) {
+    ashbpg_readme_test_fail( 'readme.txt needs an == External services == section.' );
+}
+foreach ( array(
+    'youtube-nocookie.com',
+    'player.vimeo.com',
+    'dnt=1',
+    'IP address',
+    'https://www.youtube.com/t/terms',
+    'https://policies.google.com/privacy',
+    'https://vimeo.com/terms',
+    'https://vimeo.com/privacy',
+) as $needle ) {
+    if ( false === stripos( $services, $needle ) ) {
+        ashbpg_readme_test_fail( "External services section must mention {$needle}." );
+    }
+}
+if ( ! preg_match( '/only when a visitor (opens|plays)/i', $services ) ) {
+    ashbpg_readme_test_fail( 'External services section must say data is sent only when a visitor opens a video.' );
+}
+
 echo "readme.txt directory rules passed.\n";

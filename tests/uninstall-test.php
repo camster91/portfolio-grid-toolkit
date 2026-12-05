@@ -23,12 +23,16 @@ function switch_to_blog( $id ) { global $ashbpg_test_blog, $ashbpg_test_switches
 function restore_current_blog() { global $ashbpg_test_blog; $ashbpg_test_blog = 1; }
 function delete_option( $name ) { global $ashbpg_test_deleted, $ashbpg_test_blog; $ashbpg_test_deleted[ $ashbpg_test_blog ][] = 'option:' . $name; }
 function delete_transient( $name ) { global $ashbpg_test_deleted, $ashbpg_test_blog; $ashbpg_test_deleted[ $ashbpg_test_blog ][] = 'transient:' . $name; }
+function wp_clear_scheduled_hook( $hook ) { global $ashbpg_test_deleted, $ashbpg_test_blog; $ashbpg_test_deleted[ $ashbpg_test_blog ][] = 'cron:' . $hook; }
 function wp_delete_post() { throw new LogicException( 'Uninstall must not delete projects.' ); }
 function wp_delete_term() { throw new LogicException( 'Uninstall must not delete terms.' ); }
 
 $expected = array(
     'option:ashbpg_db_version',
-    'transient:ashbpg_migration_lock',
+    'option:ashbpg_migration_status',
+    'option:ashbpg_migration_lock',
+    'transient:ashbpg_migration_lock', // Lock used by unreleased 1.2 development builds.
+    'cron:ashbpg_migration_continue',
     'option:ashbpg_collection_children',
     'option:portfolio_collection_children',
 );
