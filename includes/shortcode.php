@@ -127,7 +127,7 @@ function ashbpg_work_shortcode( $atts ) {
     }
 
     $args = array(
-        'post_type'      => 'portfolio',
+        'post_type'      => 'ashbpg_project',
         'posts_per_page' => $posts_per_page,
         'orderby'        => 'menu_order',
         'order'          => 'DESC',
@@ -145,14 +145,14 @@ function ashbpg_work_shortcode( $atts ) {
     }
     if ( $collection ) {
         $tax_query[] = array(
-            'taxonomy' => 'portfolio_collection',
+            'taxonomy' => 'ashbpg_collection',
             'field'    => 'slug',
             'terms'    => $collection,
         );
     }
     if ( $artist ) {
         $tax_query[] = array(
-            'taxonomy' => 'portfolio_artist',
+            'taxonomy' => 'ashbpg_artist',
             'field'    => 'slug',
             'terms'    => $artist,
         );
@@ -178,14 +178,14 @@ function ashbpg_work_shortcode( $atts ) {
                 continue;
             }
             $title         = get_the_title();
-            $agency        = get_post_meta( $post_id, 'subtitle', true );
-            $main_video    = esc_url_raw( trim( (string) get_post_meta( $post_id, 'video_link', true ) ) );
+            $agency        = get_post_meta( $post_id, 'ashbpg_subtitle', true );
+            $main_video    = esc_url_raw( trim( (string) get_post_meta( $post_id, 'ashbpg_video_link', true ) ) );
             $thumbnail     = get_the_post_thumbnail_url( $post_id, 'ashbpg-thumb' );
 
-            // Thumbnail: fall back to the legacy ACF `image` field when no
-            // featured image is set.
+            // Thumbnail: fall back to the legacy ACF image field (moved to
+            // `ashbpg_legacy_image` on upgrade) when no featured image is set.
             if ( ! $thumbnail ) {
-                $image_id = get_post_meta( $post_id, 'image', true );
+                $image_id = get_post_meta( $post_id, 'ashbpg_legacy_image', true );
                 if ( $image_id ) {
                     $thumbnail = wp_get_attachment_image_url( (int) $image_id, 'ashbpg-thumb' );
                 }
@@ -322,11 +322,11 @@ function ashbpg_work_shortcode( $atts ) {
  */
 function ashbpg_get_caption_lines( $post_id ) {
     $credit_fields = array(
-        'client'            => __( 'Client', 'ashbi-portfolio-grid' ),
-        'agency'            => __( 'Agency', 'ashbi-portfolio-grid' ),
-        'director'          => __( 'Director', 'ashbi-portfolio-grid' ),
-        'editor'            => __( 'Editor', 'ashbi-portfolio-grid' ),
-        'production_credit' => __( 'Production', 'ashbi-portfolio-grid' ),
+        'ashbpg_client'            => __( 'Client', 'ashbi-portfolio-grid' ),
+        'ashbpg_agency'            => __( 'Agency', 'ashbi-portfolio-grid' ),
+        'ashbpg_director'          => __( 'Director', 'ashbi-portfolio-grid' ),
+        'ashbpg_editor'            => __( 'Editor', 'ashbi-portfolio-grid' ),
+        'ashbpg_production_credit' => __( 'Production', 'ashbi-portfolio-grid' ),
     );
     /* translators: 1: credit label such as "Director", 2: the credited name. */
     $credit_format = __( '%1$s: %2$s', 'ashbi-portfolio-grid' );
@@ -347,8 +347,9 @@ function ashbpg_get_caption_lines( $post_id ) {
         return $lines;
     }
 
-    // Legacy fallback: parse portfolio_text lines such as "Client: Example".
-    $caption_raw       = wp_kses_post( (string) get_post_meta( $post_id, 'portfolio_text', true ) );
+    // Legacy fallback: parse credit lines such as "Client: Example" from the
+    // pre-1.0 text field (moved to `ashbpg_legacy_credits` on upgrade).
+    $caption_raw       = wp_kses_post( (string) get_post_meta( $post_id, 'ashbpg_legacy_credits', true ) );
     $caption_processed = str_replace( '\\n', "\n", $caption_raw );
     $caption_lines     = preg_split( '/<br\s*\/?>|\r\n|\n|\r/', $caption_processed );
 
@@ -369,9 +370,9 @@ function ashbpg_get_caption_lines( $post_id ) {
  * placeholder credit when no agency or subtitle has been supplied.
  */
 function ashbpg_get_artist_grid_subtitle( $post_id ) {
-    $agency = get_post_meta( $post_id, 'agency', true );
+    $agency = get_post_meta( $post_id, 'ashbpg_agency', true );
     if ( ! is_scalar( $agency ) || ! trim( (string) $agency ) ) {
-        $agency = get_post_meta( $post_id, 'subtitle', true );
+        $agency = get_post_meta( $post_id, 'ashbpg_subtitle', true );
     }
 
     if ( is_scalar( $agency ) ) {

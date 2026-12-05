@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'admin_menu', 'ashbpg_sort_register_page' );
 function ashbpg_sort_register_page() {
     $GLOBALS['ashbpg_sort_hook'] = add_submenu_page(
-        'edit.php?post_type=portfolio',
+        'edit.php?post_type=ashbpg_project',
         __( 'Sort Order', 'ashbi-portfolio-grid' ),
         __( 'Sort Order', 'ashbi-portfolio-grid' ),
         'edit_others_posts',
@@ -97,7 +97,7 @@ function ashbpg_sort_context_from_request( $source ) {
  */
 function ashbpg_sort_query_args( $context, $fields = '' ) {
     $args = array(
-        'post_type'      => 'portfolio',
+        'post_type'      => 'ashbpg_project',
         'post_status'    => $context['post_status'],
         'posts_per_page' => -1,
         'orderby'        => 'menu_order',
@@ -112,14 +112,14 @@ function ashbpg_sort_query_args( $context, $fields = '' ) {
     $tax_query = array();
     if ( $context['collection'] ) {
         $tax_query[] = array(
-            'taxonomy' => 'portfolio_collection',
+            'taxonomy' => 'ashbpg_collection',
             'field'    => 'slug',
             'terms'    => $context['collection'],
         );
     }
     if ( $context['artist'] ) {
         $tax_query[] = array(
-            'taxonomy' => 'portfolio_artist',
+            'taxonomy' => 'ashbpg_artist',
             'field'    => 'slug',
             'terms'    => $context['artist'],
         );
@@ -145,13 +145,13 @@ function ashbpg_sort_render_page() {
     $items       = get_posts( ashbpg_sort_query_args( $context ) );
     $collections = get_terms(
         array(
-            'taxonomy'   => 'portfolio_collection',
+            'taxonomy'   => 'ashbpg_collection',
             'hide_empty' => false,
         )
     );
     $artists     = get_terms(
         array(
-            'taxonomy'   => 'portfolio_artist',
+            'taxonomy'   => 'ashbpg_artist',
             'hide_empty' => false,
         )
     );
@@ -170,7 +170,7 @@ function ashbpg_sort_render_page() {
         </p>
 
         <form class="ashbpg-sort-filters" method="get">
-            <input type="hidden" name="post_type" value="portfolio">
+            <input type="hidden" name="post_type" value="ashbpg_project">
             <input type="hidden" name="page" value="ashbpg-sort">
             <label>
                 <span><?php esc_html_e( 'Status', 'ashbi-portfolio-grid' ); ?></span>
