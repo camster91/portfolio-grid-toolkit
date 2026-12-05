@@ -3,7 +3,7 @@
  * Plugin Name:       Ashbi Portfolio Grid
  * Plugin URI:        https://github.com/camster91/portfolio-grid-toolkit
  * Description:       Show your video and design work in a filterable grid that fits any theme. Build it visually, then paste one shortcode.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.6
  * Requires PHP:      8.2
  * Author:            Cameron Ashley
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'ASHBPG_VERSION', '1.1.0' );
+define( 'ASHBPG_VERSION', '1.2.0' );
 define( 'ASHBPG_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ASHBPG_URL', plugin_dir_url( __FILE__ ) );
 
@@ -31,9 +31,16 @@ register_activation_hook( __FILE__, 'ashbpg_plugin_activate' );
 function ashbpg_plugin_activate() {
     ashbpg_register_portfolio_post_type();
     flush_rewrite_rules();
+    // Marks a site with nothing to move as current. Never moves data: a site
+    // with 1.x-style data gets a notice and an administrator decides.
+    ashbpg_check_data_version();
 }
 
-register_deactivation_hook( __FILE__, 'flush_rewrite_rules' );
+register_deactivation_hook( __FILE__, 'ashbpg_plugin_deactivate' );
+function ashbpg_plugin_deactivate() {
+    wp_clear_scheduled_hook( 'ashbpg_migration_continue' );
+    flush_rewrite_rules();
+}
 
 add_action( 'init', 'ashbpg_register_image_size' );
 function ashbpg_register_image_size() {
