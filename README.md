@@ -2,6 +2,8 @@
 
 A brand-neutral WordPress plugin for managing portfolio projects and showing them as a responsive, filterable video grid with an accessible playback dialog.
 
+More free plugins from Ashbi: [docs/more-free-plugins.md](docs/more-free-plugins.md).
+
 ## What it does
 
 Ashbi Portfolio Grid gives editors a `portfolio` content type with structured credits and a video URL, then renders those projects anywhere through a single shortcode. Clicking a project opens a native `<dialog>` that plays the YouTube, Vimeo or direct video file. The plugin only adds content and a shortcode: it does not change the site's homepage, navigation, contact page, SEO metadata or theme layout, and it ships no brand assets, fonts, client media or contact details.
