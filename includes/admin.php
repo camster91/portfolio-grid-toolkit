@@ -283,9 +283,10 @@ function ashbpg_render_admin_page() {
                 <ol class="ashbpg-studio__steps">
                     <li><strong><?php esc_html_e( 'Add projects', 'ashbi-portfolio-grid' ); ?></strong><?php esc_html_e( 'Title, featured image, video link and credits.', 'ashbi-portfolio-grid' ); ?></li>
                     <li><strong><?php esc_html_e( 'Design the grid', 'ashbi-portfolio-grid' ); ?></strong><?php esc_html_e( 'Pick a layout, look and accent below.', 'ashbi-portfolio-grid' ); ?></li>
-                    <li><strong><?php esc_html_e( 'Paste the shortcode', 'ashbi-portfolio-grid' ); ?></strong><?php esc_html_e( 'Works in any theme, block or Elementor page.', 'ashbi-portfolio-grid' ); ?></li>
+                    <li><strong><?php esc_html_e( 'Put it on a page', 'ashbi-portfolio-grid' ); ?></strong><?php esc_html_e( 'Create a portfolio page, add the Portfolio block, or paste the shortcode.', 'ashbi-portfolio-grid' ); ?></li>
                 </ol>
             </div>
+            <?php ashbpg_render_page_panel(); ?>
         </div>
 
         <div id="ashbpg-studio" class="ashbpg-studio__mount">

@@ -1,0 +1,29 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "ashbpg/portfolio",
+	"title": "Portfolio",
+	"category": "media",
+	"icon": "grid-view",
+	"description": "Your projects in a filterable grid. Click a project to play its video.",
+	"keywords": [ "portfolio", "projects", "video", "grid" ],
+	"textdomain": "ashbi-portfolio-grid",
+	"attributes": {
+		"collection": { "type": "string", "default": "" },
+		"layout": { "type": "string", "default": "grid" },
+		"columns": { "type": "number", "default": 3 },
+		"look": { "type": "string", "default": "minimal" },
+		"theme": { "type": "string", "default": "light" },
+		"accent": { "type": "string", "default": "" },
+		"limit": { "type": "number", "default": 0 },
+		"heading": { "type": "string", "default": "" },
+		"filters": { "type": "boolean", "default": true },
+		"filterBy": { "type": "string", "default": "collection" }
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "ashbpg-block-editor",
+	"editorStyle": [ "ashbpg-ui", "ashbpg-style" ]
+}

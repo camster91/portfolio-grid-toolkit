@@ -23,6 +23,7 @@ function is_singular() { global $ashbpg_test_singular; return $ashbpg_test_singu
 function get_queried_object_id() { return 123; }
 function get_post() { global $ashbpg_test_content; return (object) array( 'post_content' => $ashbpg_test_content ); }
 function get_post_meta() { global $ashbpg_test_elementor; return $ashbpg_test_elementor; }
+function has_block( $name, $post ) { return false !== strpos( $post->post_content, '<!-- wp:' . $name ); }
 function wp_register_style( $handle ) { global $ashbpg_test_registered; $ashbpg_test_registered[] = $handle; }
 function wp_register_script( $handle ) { global $ashbpg_test_registered; $ashbpg_test_registered[] = $handle; }
 function wp_enqueue_style( $handle ) { global $ashbpg_test_enqueued; $ashbpg_test_enqueued[] = $handle; }
@@ -63,6 +64,15 @@ $ashbpg_test_elementor = '[pgtk_work artist=\\"creator\\"]';
 ashbpg_enqueue_current_page_assets();
 if ( array( 'ashbpg-style', 'ashbpg-script' ) !== $ashbpg_test_enqueued ) {
     fwrite( STDERR, "Elementor shortcode assets did not load.\n" );
+    exit( 1 );
+}
+
+$ashbpg_test_enqueued  = array();
+$ashbpg_test_elementor = '';
+$ashbpg_test_content   = '<!-- wp:ashbpg/portfolio {"layout":"bento"} /-->';
+ashbpg_enqueue_current_page_assets();
+if ( array( 'ashbpg-style', 'ashbpg-script' ) !== $ashbpg_test_enqueued ) {
+    fwrite( STDERR, "Portfolio block assets did not load.\n" );
     exit( 1 );
 }
 
