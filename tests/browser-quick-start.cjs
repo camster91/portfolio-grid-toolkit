@@ -41,7 +41,10 @@ const base = process.env.WP_BASE_URL || 'http://localhost:8888';
 
 		const edit = page.getByRole('link', { name: 'Edit page' });
 		await edit.waitFor();
-		await page.goto(await edit.getAttribute('href'), { waitUntil: 'networkidle' });
+		// The block editor keeps polling (heartbeat, autosave), so it never goes
+		// network-idle; wait for the editor's data store instead.
+		await page.goto(await edit.getAttribute('href'), { waitUntil: 'domcontentloaded' });
+		await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/block-editor') && wp.data.select('core/block-editor').getBlocks().length > 0, null, { timeout: 60000 });
 		await page.evaluate(() => {
 			const prefs = window.wp && wp.data && wp.data.dispatch('core/preferences');
 			if (prefs) prefs.set('core/edit-post', 'welcomeGuide', false);
