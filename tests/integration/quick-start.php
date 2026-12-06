@@ -201,7 +201,7 @@ wp_delete_post( $other, true );
 // the admin's page.
 wp_set_current_user( $publisher );
 $result = ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page' );
-ashbpg_qs_check( 'die:403' === $result && 'draft' === get_post_status( $third ), "Publishing someone else's page needs edit rights on it ({$result})." );
+ashbpg_qs_check( 'die:403' === $result && 'draft' === get_post_status( $third ), "Publishing someone else's page needs edit rights on it ({$result}, " . get_post_status( $third ) . ').' );
 
 // A private or scheduled page is never published by this button.
 wp_set_current_user( $admin );
@@ -219,7 +219,10 @@ foreach ( array( 'private' => null, 'future' => gmdate( 'Y-m-d H:i:s', time() + 
     ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page' );
     ashbpg_qs_check( $status === get_post_status( $third ), "Publish leaves a {$status} page alone." );
 }
-wp_update_post( array( 'ID' => $third, 'post_status' => 'draft', 'post_date_gmt' => '0000-00-00 00:00:00' ) );
+// Status changes above gave that page a slug; publish a fresh one instead.
+wp_delete_post( $third, true );
+ashbpg_qs_post( 'ashbpg_create_page', 'ashbpg_create_page' );
+$third = ashbpg_portfolio_page_id();
 
 // Publishing gives the page a real address under pretty permalinks.
 global $wp_rewrite;
