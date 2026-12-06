@@ -15,13 +15,15 @@ Ashbi Portfolio Grid gives editors a portfolio content type (`ashbpg_project`) w
 - **Opt-in upgrade move** (`includes/migrate.php`): versions up to 1.1.0 used the generic names `portfolio`, `portfolio_collection`, `portfolio_artist` and `subtitle`, `video_link`, `client`, `agency`, `director`, `editor`, `production_credit` (plus the pre-1.0 `image` and `portfolio_text` fields). Nothing moves automatically. A new site with no such data is marked current straight away. If old data exists, administrators see a notice with **Move them over** (renames the data in place, in batches, continuing by WP-Cron or a Continue button) or **Not mine — dismiss** (touches nothing), plus a warning when another theme or plugin registers `portfolio`. Meta on other content is never touched, term IDs and assignments are kept, and each site of a multisite network decides for itself. Old dashboard URLs (`edit.php?post_type=portfolio`, ...) redirect to the new screens.
 - **Collection and Artist taxonomies** (`ashbpg_collection`, `ashbpg_artist`; hierarchical collections, flat artists), plus post tags for front-end filtering.
 - **Project Details meta box**: grid subtitle, main video URL, and client, agency, director, editor and additional production credits. All fields are registered with `register_post_meta`, exposed to the REST API and sanitized on save.
-- **`[ashbi_portfolio]` shortcode** that renders a 3-column grid (2 columns under 1024px, 1 column under 768px) with optional tag filter buttons.
+- **`[ashbi_portfolio]` shortcode** that renders a 3-column grid (2 columns under 1024px, 1 column under 768px) with optional filter buttons by tag or Collection (`filter_by`).
+- **Portfolio block** (`ashbpg/portfolio`, `blocks/portfolio/block.json`): server-rendered by the shortcode code, with sidebar settings and a live preview. New blocks show Collection filters; the bar appears only when the grid spans two or more Collections.
+- **Create portfolio page** (Grid Studio): makes a draft page holding the block (or the shortcode where pages use the classic editor), remembers it in the `ashbpg_portfolio_page` option, and offers Preview, Edit and Publish. Running it again reuses the page; a trashed or deleted page is replaced.
 - **Accessible video dialog**: native `<dialog>` with focus return, Escape to close, a focus-trap fallback for browsers without `showModal()`, and credits rendered with `textContent` so meta values cannot inject markup.
 - **Sort Order screen** scoped by status, Collection and Artist: drag and drop (jQuery UI Sortable) or the Move up / Move down buttons on each row, announced to screen readers. Sorting one Collection or Artist keeps every other grid's order. Saves over AJAX and rejects stale or partial orderings.
 - **Admin Overview page** with published and draft counts, quick links and a project checklist.
-- **Scoped asset loading**: the grid CSS and JS load only where a grid is shown: in the `<head>` of singular pages whose content (or Elementor data) contains `[ashbi_portfolio` or `[pgtk_work`, and from the shortcode itself when a grid is rendered elsewhere (widgets, theme templates).
+- **Scoped asset loading**: the grid CSS and JS load only where a grid is shown: in the `<head>` of singular pages whose content (or Elementor data) contains `[ashbi_portfolio`, `[pgtk_work` or the Portfolio block, and from the shortcode itself when a grid is rendered elsewhere (widgets, theme templates).
 - **Draft previews**: on an authorized WordPress preview, editors also see projects they can edit. Public visitors only see published projects.
-- **Safe uninstall**: projects, terms and credits are site content and are left in place when the plugin is deleted. Uninstall removes only the plugin's own bookkeeping on every site: the data-version and migration-status options, the migration lock, the scheduled continue job, and the Collection hierarchy cache under both the old and new taxonomy names.
+- **Safe uninstall**: projects, terms and credits are site content and are left in place when the plugin is deleted. Uninstall removes only the plugin's own bookkeeping on every site: the data-version and migration-status options, the migration lock, the scheduled continue job, the remembered portfolio page ID (the page itself stays), and the Collection hierarchy cache under both the old and new taxonomy names.
 
 ## Requirements
 
@@ -57,7 +59,8 @@ Do not activate this alongside another plugin that uses the `ashbpg_` prefix. It
 | `category` | `category="featured"` | Only projects with this post tag (slug). |
 | `heading` | `heading="Selected work"` | Adds a visible `h1` above the grid. |
 | `variant` | `variant="artist"` | Shows the agency credit (falling back to the subtitle) under each title. |
-| `filters` | `filters="show"` | Adds tag filter buttons above the grid. |
+| `filters` | `filters="show"` | Adds filter buttons above the grid. |
+| `filter_by` | `filter_by="collection"` | Filter buttons group by Collection instead of tag (default `tag`). |
 
 Taxonomy filters combine with AND. Examples:
 
@@ -75,6 +78,8 @@ A project without a video URL still appears in the grid, but its button is disab
 | Overview page | `edit_posts` |
 | Sort Order page and saving order | `edit_others_posts`, plus `edit_post` on every reordered project, with a nonce |
 | Saving Project Details | `edit_post` on the project, with a nonce |
+| Create portfolio page | `edit_pages`, with a nonce |
+| Publish the portfolio page | `publish_pages` and `edit_post` on that page, with a nonce |
 
 ## Project structure
 
@@ -85,12 +90,17 @@ includes/
   post-type.php              Post type, taxonomies, post meta, meta box, list columns, old admin URL redirects
   shortcode.php              [ashbi_portfolio] renderer and credit helpers
   sort.php                   Sort Order admin page and AJAX handler
-  admin.php                  Overview page and plugin action link
+  admin.php                  Grid Studio page and plugin action link
+  block.php                  Portfolio block registration and render callback
+  quick-start.php            Create portfolio page and Publish handlers, Studio panel
+blocks/portfolio/block.json  Portfolio block metadata
+assets/js/block.js           Portfolio block editor controls (no build step)
 assets/
   css/style.css, js/main.js  Front-end grid, filters and video dialog
   css/sort.css, js/sort.js   Sort Order screen
 tests/                       Standalone PHP contract tests
-tests/integration/           Migration test run on real WordPress (wp-env) in CI
+tests/integration/           Migration and quick start tests run on real WordPress (wp-env) in CI
+tests/browser-quick-start.cjs Playwright flow: Grid Studio, Create portfolio page, block preview
 scripts/build-plugin.sh      Builds the release zip into dist/ (honours .distignore)
 scripts/check-versions.sh    Checks header, ASHBPG_VERSION and Stable tag agree
 scripts/plugin-check-gate.php Fails CI on any Plugin Check error or warning
@@ -107,7 +117,7 @@ for test in tests/*-test.php; do php "$test" || break; done
 bash scripts/check-versions.sh
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs these on every push and pull request, along with PHP syntax linting, `node --check` on the JavaScript, the release build and a check of its contents, and WordPress Plugin Check on the unzipped release zip (any error or warning fails the job). A `wordpress` job starts WordPress with `@wordpress/env` (Docker) and runs `tests/integration/migration.php` with `wp eval-file`, on a single site and again after converting to multisite. Locally, with Docker:
+GitHub Actions (`.github/workflows/ci.yml`) runs these on every push and pull request, along with PHP syntax linting, `node --check` on the JavaScript, the release build and a check of its contents, and WordPress Plugin Check on the unzipped release zip (any error or warning fails the job). A `wordpress` job starts WordPress with `@wordpress/env` (Docker) and runs `tests/integration/migration.php` and `tests/integration/quick-start.php` with `wp eval-file`, then the migration again after converting to multisite. A `browser` job runs `tests/browser-quick-start.cjs` in Chromium. Locally, with Docker:
 
 ```bash
 npx @wordpress/env start
