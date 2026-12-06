@@ -116,4 +116,10 @@ if ( false === strpos( $script, "registerBlockType('ashbpg/portfolio'" ) || fals
     ashbpg_block_test_fail( 'assets/js/block.js must register ashbpg/portfolio with a server-rendered preview.' );
 }
 
+// Authors and Contributors cannot read terms in the edit context, so the
+// Collection list must ask for the view context.
+if ( ! preg_match( "/getEntityRecords\\('taxonomy', 'ashbpg_collection', \\{[^}]*context: 'view'/", $script ) ) {
+    ashbpg_block_test_fail( 'The Collection list must load terms with context: view, or Authors see an empty list.' );
+}
+
 echo "Portfolio block contract passed.\n";

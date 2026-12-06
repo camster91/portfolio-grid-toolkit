@@ -104,6 +104,8 @@ $admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' =
 $admin  = (int) $admins[0];
 $sub    = wp_insert_user( array( 'user_login' => 'ashbpg_qs_sub_' . wp_rand(), 'user_pass' => wp_generate_password(), 'role' => 'subscriber' ) );
 add_role( 'ashbpg_qs_drafter', 'Page drafter', array( 'read' => true, 'edit_posts' => true, 'edit_pages' => true ) );
+add_role( 'ashbpg_qs_publisher', 'Own-page publisher', array( 'read' => true, 'edit_posts' => true, 'edit_pages' => true, 'publish_pages' => true, 'edit_published_pages' => true ) );
+$publisher = wp_insert_user( array( 'user_login' => 'ashbpg_qs_pub_' . wp_rand(), 'user_pass' => wp_generate_password(), 'role' => 'ashbpg_qs_publisher' ) );
 $drafter = wp_insert_user( array( 'user_login' => 'ashbpg_qs_drafter_' . wp_rand(), 'user_pass' => wp_generate_password(), 'role' => 'ashbpg_qs_drafter' ) );
 
 // ---- The block -----------------------------------------------------------
@@ -127,6 +129,10 @@ $slug = get_term( (int) $collection_b['term_id'] )->slug;
 $html = do_blocks( '<!-- wp:ashbpg/portfolio {"collection":"' . $slug . '","filters":false} /-->' );
 ashbpg_qs_check( false !== strpos( $html, 'QS project B' ) && false === strpos( $html, 'QS project A' ), 'The block limits the grid to its Collection.' );
 ashbpg_qs_check( false === strpos( $html, 'data-filter=' ), 'Filters can be turned off on the block.' );
+
+// Block supports (alignment, extra CSS class) reach the front end.
+$html = do_blocks( '<!-- wp:ashbpg/portfolio {"align":"full","className":"qs-extra"} /-->' );
+ashbpg_qs_check( false !== strpos( $html, 'alignfull' ) && false !== strpos( $html, 'qs-extra' ) && false !== strpos( $html, 'wp-block-ashbpg-portfolio' ), 'Block alignment and extra class are on the front end.' );
 
 // A page that only holds the block gets the grid styles in the <head>.
 $block_page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'QS block only', 'post_content' => '<!-- wp:ashbpg/portfolio /-->' ) );
@@ -191,8 +197,40 @@ $result = ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page', array( '
 ashbpg_qs_check( 'draft' === get_post_status( $other ), 'Publish only ever touches the remembered portfolio page.' );
 wp_delete_post( $other, true );
 
+// Someone who may publish pages, but not edit other people's, cannot publish
+// the admin's page.
+wp_set_current_user( $publisher );
+$result = ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page' );
+ashbpg_qs_check( 'die:403' === $result && 'draft' === get_post_status( $third ), "Publishing someone else's page needs edit rights on it ({$result})." );
+
+// A private or scheduled page is never published by this button.
+wp_set_current_user( $admin );
+foreach ( array( 'private' => null, 'future' => gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS ) ) as $status => $date ) {
+    $fields = array( 'ID' => $third, 'post_status' => $status );
+    if ( $date ) {
+        $fields['post_date_gmt'] = $date;
+        $fields['post_date']     = get_date_from_gmt( $date );
+    }
+    wp_update_post( $fields );
+    ob_start();
+    ashbpg_render_admin_page();
+    $studio = (string) ob_get_clean();
+    ashbpg_qs_check( false === strpos( $studio, 'ashbpg_publish_page' ) && false === strpos( $studio, 'is a draft' ), "A {$status} page gets no Publish button and is not called a draft." );
+    ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page' );
+    ashbpg_qs_check( $status === get_post_status( $third ), "Publish leaves a {$status} page alone." );
+}
+wp_update_post( array( 'ID' => $third, 'post_status' => 'draft', 'post_date_gmt' => '0000-00-00 00:00:00' ) );
+
+// Publishing gives the page a real address under pretty permalinks.
+global $wp_rewrite;
+$old_structure = get_option( 'permalink_structure' );
+$wp_rewrite->set_permalink_structure( '/%postname%/' );
 $result = ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page' );
 ashbpg_qs_check( 0 === strpos( $result, 'redirect:' ) && 'publish' === get_post_status( $third ), "Publish makes the page live ({$result})." );
+clean_post_cache( $third );
+$slug = (string) get_post_field( 'post_name', $third );
+ashbpg_qs_check( 0 === strpos( $slug, 'portfolio' ) && untrailingslashit( get_permalink( $third ) ) !== untrailingslashit( home_url( '/' ) ), "The published page has its own address (slug \"{$slug}\", " . get_permalink( $third ) . ').' );
+$wp_rewrite->set_permalink_structure( $old_structure );
 
 // A user who may draft pages but not publish them can still create one.
 delete_option( 'ashbpg_portfolio_page' );
@@ -242,6 +280,8 @@ wp_delete_term( (int) $collection_b['term_id'], 'ashbpg_collection' );
 wp_delete_user( $sub );
 wp_delete_user( $drafter );
 remove_role( 'ashbpg_qs_drafter' );
+wp_delete_user( $publisher );
+remove_role( 'ashbpg_qs_publisher' );
 
 if ( $GLOBALS['ashbpg_qs_failures'] ) {
     WP_CLI::error( count( $GLOBALS['ashbpg_qs_failures'] ) . " check(s) failed:\n- " . implode( "\n- ", $GLOBALS['ashbpg_qs_failures'] ) );
