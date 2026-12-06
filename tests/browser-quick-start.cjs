@@ -1,0 +1,64 @@
+/*
+ * Browser flow: Grid Studio → Create portfolio page → the page opens in the
+ * block editor with a live Portfolio block preview. Runs in CI against a
+ * disposable wp-env site (default wp-env login).
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { chromium } = require('playwright');
+
+const base = process.env.WP_BASE_URL || 'http://localhost:8888';
+
+(async () => {
+	const browser = await chromium.launch();
+	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+	const errors = [];
+	page.on('pageerror', (e) => {
+		console.log('Page error at', page.url(), '\n', e.stack || e.message);
+		// Chromium's cross-document view transition (core admin CSS) reports this,
+		// with no script frames, when a navigation cuts it short.
+		if (e.message === 'Transition was skipped' && !/\bat\b/.test(e.stack || '')) return;
+		errors.push(e.message);
+	});
+	fs.mkdirSync('browser-results', { recursive: true });
+	try {
+		await page.goto(base + '/wp-login.php');
+		await page.locator('#user_login').fill('admin');
+		await page.locator('#user_pass').fill('password');
+		await Promise.all([page.waitForNavigation(), page.locator('#wp-submit').click()]);
+
+		await page.goto(base + '/wp-admin/edit.php?post_type=ashbpg_project&page=ashbi-portfolio-grid', { waitUntil: 'networkidle' });
+		const create = page.getByRole('button', { name: 'Create portfolio page' });
+		await create.waitFor();
+		await Promise.all([
+			page.waitForResponse((r) => r.request().method() === 'GET' && r.url().includes('page=ashbi-portfolio-grid')),
+			create.click(),
+		]);
+		await page.waitForLoadState('networkidle');
+		await page.screenshot({ path: 'browser-results/studio-after-create.png', fullPage: true });
+
+		const edit = page.getByRole('link', { name: 'Edit page' });
+		await edit.waitFor();
+		await page.goto(await edit.getAttribute('href'), { waitUntil: 'networkidle' });
+		await page.evaluate(() => {
+			const prefs = window.wp && wp.data && wp.data.dispatch('core/preferences');
+			if (prefs) prefs.set('core/edit-post', 'welcomeGuide', false);
+		});
+		const frame = (await page.locator('iframe[name="editor-canvas"]').count())
+			? page.frameLocator('iframe[name="editor-canvas"]')
+			: page;
+		await frame.locator('.wp-block-ashbpg-portfolio .ashbpg-container').first().waitFor({ timeout: 30000 });
+		await page.screenshot({ path: 'browser-results/editor-block.png', fullPage: true });
+
+		const blocks = await page.evaluate(() => wp.data.select('core/block-editor').getBlocks().map((b) => b.name));
+		assert.deepEqual(blocks, ['ashbpg/portfolio'], 'the new page holds one Portfolio block');
+		assert.deepEqual(errors, [], 'no browser runtime errors');
+		console.log('Browser quick start flow passed.');
+	} catch (error) {
+		await page.screenshot({ path: 'browser-results/failure.png', fullPage: true }).catch(() => {});
+		console.error('Original browser failure:', error);
+		process.exitCode = 1;
+	} finally {
+		await browser.close();
+	}
+})();
