@@ -57,7 +57,9 @@ function ashbpg_style_settings( $atts ) {
  * - artist: optional Artist slug.
  * - heading: optional visible page heading.
  * - variant: work|artist. Artist displays the agency credit when supplied.
- * - filters: show|hide the post_tag filter controls.
+ * - filters: show|hide the filter controls.
+ * - filter_by: tag|collection. What the filter buttons group by. Tags by
+ *   default, so grids placed before 1.2.0 keep their filters.
  */
 function ashbpg_work_shortcode( $atts ) {
     static $instance = 0;
@@ -97,6 +99,7 @@ function ashbpg_work_shortcode( $atts ) {
             'heading'        => '',
             'variant'        => 'work',
             'filters'        => 'hide',
+            'filter_by'      => 'tag',
         ),
         $atts,
         'ashbi_portfolio'
@@ -120,6 +123,8 @@ function ashbpg_work_shortcode( $atts ) {
         array( 'show', 'true', 'yes' ),
         true
     );
+
+    $filter_taxonomy = 'collection' === sanitize_key( (string) $atts['filter_by'] ) ? 'ashbpg_collection' : 'post_tag';
 
     $post_status = array( 'publish' );
     if ( is_preview() && current_user_can( 'edit_posts' ) ) {
@@ -196,9 +201,11 @@ function ashbpg_work_shortcode( $atts ) {
                 }
             }
 
-            // Tag IDs, not slugs: slugs can be percent-encoded (non-Latin
+            // Term IDs, not slugs: slugs can be percent-encoded (non-Latin
             // tags) and must not become classes ("hidden", "featured").
-            $tags    = get_the_terms( $post_id, 'post_tag' );
+            // Term IDs are unique across taxonomies, so the script does not
+            // need to know which one the filters use.
+            $tags    = get_the_terms( $post_id, $filter_taxonomy );
             $tag_ids = array();
             if ( $tags && ! is_wp_error( $tags ) ) {
                 $tag_ids = array_map( 'intval', wp_list_pluck( $tags, 'term_id' ) );
@@ -223,12 +230,17 @@ function ashbpg_work_shortcode( $atts ) {
         $item_ids     = wp_list_pluck( $items, 'id' );
         $filter_terms = get_terms(
             array(
-                'taxonomy'   => 'post_tag',
+                'taxonomy'   => $filter_taxonomy,
                 'hide_empty' => true,
                 'object_ids' => array_map( 'intval', $item_ids ),
             )
         );
         if ( is_wp_error( $filter_terms ) ) {
+            $filter_terms = array();
+        }
+        // A Collection bar with a single Collection would only offer "All".
+        // Tag bars keep their 1.1 behavior.
+        if ( 'ashbpg_collection' === $filter_taxonomy && count( $filter_terms ) < 2 ) {
             $filter_terms = array();
         }
     }

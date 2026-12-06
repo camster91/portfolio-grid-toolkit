@@ -26,6 +26,8 @@ require_once ASHBPG_PATH . 'includes/post-type.php';
 require_once ASHBPG_PATH . 'includes/admin.php';
 require_once ASHBPG_PATH . 'includes/shortcode.php';
 require_once ASHBPG_PATH . 'includes/sort.php';
+require_once ASHBPG_PATH . 'includes/block.php';
+require_once ASHBPG_PATH . 'includes/quick-start.php';
 
 register_activation_hook( __FILE__, 'ashbpg_plugin_activate' );
 function ashbpg_plugin_activate() {
@@ -47,6 +49,9 @@ function ashbpg_register_image_size() {
     add_image_size( 'ashbpg-thumb', 800, 450, true );
 }
 
+// Registered on init too, so the block editor can load the grid styles for
+// the block preview.
+add_action( 'init', 'ashbpg_register_frontend_assets' );
 add_action( 'wp_enqueue_scripts', 'ashbpg_register_frontend_assets', 5 );
 function ashbpg_register_frontend_assets() {
     wp_register_style( 'ashbpg-ui', ASHBPG_URL . 'assets/ashbi-ui/front.css', array(), ASHBPG_VERSION );
@@ -55,7 +60,8 @@ function ashbpg_register_frontend_assets() {
 }
 
 /**
- * Load the grid assets for classic content or an Elementor shortcode widget.
+ * Load the grid assets for the Portfolio block, classic content or an
+ * Elementor shortcode widget.
  * No homepage, theme, contact-page, or SEO behavior is changed by this plugin.
  */
 add_action( 'wp_enqueue_scripts', 'ashbpg_enqueue_current_page_assets', 10 );
@@ -68,7 +74,7 @@ function ashbpg_enqueue_current_page_assets() {
     $post    = $post_id ? get_post( $post_id ) : null;
     $source  = $post ? (string) $post->post_content : '';
     $source .= "\n" . (string) get_post_meta( $post_id, '_elementor_data', true );
-    if ( ! ashbpg_content_has_shortcode( $source ) ) {
+    if ( ! ashbpg_content_has_shortcode( $source ) && ! ( $post && has_block( 'ashbpg/portfolio', $post ) ) ) {
         return;
     }
 

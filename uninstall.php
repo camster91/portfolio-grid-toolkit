@@ -3,7 +3,8 @@
  * Runs when the plugin is deleted from the Plugins screen.
  *
  * Removes the plugin's own bookkeeping (its data version, migration status,
- * migration lock and any scheduled migration step)
+ * migration lock, any scheduled migration step and which page is the
+ * portfolio page)
  * and the term hierarchy cache WordPress keeps for its Collections, under both
  * the current names and the generic names used up to 1.1.0, on every site of a
  * network. Projects, their credits, Collections and Artists are the site's
@@ -28,6 +29,8 @@ function ashbpg_uninstall_site_cleanup() {
     // Hierarchy caches WordPress stores as "{taxonomy}_children".
     delete_option( 'ashbpg_collection_children' );
     delete_option( 'portfolio_collection_children' );
+    // The page itself is the site's content and stays.
+    delete_option( 'ashbpg_portfolio_page' );
 }
 
 /**

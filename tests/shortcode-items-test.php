@@ -18,10 +18,14 @@ $ashbpg_test_terms      = array(
     8 => (object) array( 'term_id' => 8, 'slug' => 'hidden', 'name' => 'Hidden' ),
     9 => (object) array( 'term_id' => 9, 'slug' => 'featured', 'name' => 'Featured' ),
 );
+$ashbpg_test_collections = array(
+    21 => (object) array( 'term_id' => 21, 'slug' => 'films', 'name' => 'Films' ),
+    22 => (object) array( 'term_id' => 22, 'slug' => 'ads', 'name' => 'Ads' ),
+);
 $ashbpg_test_posts = array(
-    101 => array( 'title' => 'First film', 'tags' => array( 7, 8 ) ),
-    102 => array( 'title' => 'Second film', 'tags' => array( 9 ) ),
-    103 => array( 'title' => 'Untagged film', 'tags' => array() ),
+    101 => array( 'title' => 'First film', 'tags' => array( 7, 8 ), 'collections' => array( 21, 22 ) ),
+    102 => array( 'title' => 'Second film', 'tags' => array( 9 ), 'collections' => array( 21 ) ),
+    103 => array( 'title' => 'Untagged film', 'tags' => array(), 'collections' => array() ),
 );
 $ashbpg_test_current = null;
 
@@ -57,19 +61,28 @@ function is_wp_error( $thing ) { return false; }
 function disabled( $disabled ) { echo $disabled ? ' disabled="disabled"' : ''; }
 function wp_list_pluck( $list, $field ) { return array_map( fn( $item ) => is_object( $item ) ? $item->$field : $item[ $field ], $list ); }
 function get_the_terms( $post_id, $taxonomy ) {
-    global $ashbpg_test_posts, $ashbpg_test_terms;
-    if ( 'post_tag' !== $taxonomy ) {
+    global $ashbpg_test_posts, $ashbpg_test_terms, $ashbpg_test_collections;
+    if ( 'post_tag' === $taxonomy ) {
+        $terms = array_map( fn( $id ) => $ashbpg_test_terms[ $id ], $ashbpg_test_posts[ $post_id ]['tags'] );
+    } elseif ( 'ashbpg_collection' === $taxonomy ) {
+        $terms = array_map( fn( $id ) => $ashbpg_test_collections[ $id ], $ashbpg_test_posts[ $post_id ]['collections'] );
+    } else {
         return false;
     }
-    $terms = array_map( fn( $id ) => $ashbpg_test_terms[ $id ], $ashbpg_test_posts[ $post_id ]['tags'] );
     return $terms ? $terms : false;
 }
 function wp_get_post_terms() {
     throw new LogicException( 'Use get_the_terms(), which is cached with the query, instead of wp_get_post_terms().' );
 }
-function get_terms() {
-    global $ashbpg_test_terms;
-    return array_values( $ashbpg_test_terms );
+function get_terms( $args ) {
+    global $ashbpg_test_terms, $ashbpg_test_collections, $ashbpg_test_posts;
+    $field = 'ashbpg_collection' === $args['taxonomy'] ? 'collections' : 'tags';
+    $pool  = 'collections' === $field ? $ashbpg_test_collections : $ashbpg_test_terms;
+    $used  = array();
+    foreach ( (array) ( $args['object_ids'] ?? array() ) as $post_id ) {
+        $used = array_merge( $used, $ashbpg_test_posts[ $post_id ][ $field ] );
+    }
+    return array_values( array_intersect_key( $pool, array_flip( $used ) ) );
 }
 
 class WP_Query {
@@ -142,6 +155,40 @@ foreach ( $imgs[0] as $img ) {
     if ( false === strpos( $img, 'alt=""' ) ) {
         ashbpg_items_fail( "Thumbnails inside a labelled button need alt=\"\": {$img}" );
     }
+}
+
+// Filter by Collection: items carry Collection IDs and the bar lists Collections.
+$html = ashbpg_work_shortcode( array( 'filters' => 'show', 'filter_by' => 'collection' ) );
+preg_match_all( '/<button\s+class="ashbpg-item"[^>]*data-tags="([^"]*)"[^>]*data-title="([^"]*)"/s', $html, $items, PREG_SET_ORDER );
+$expected = array( 'First film' => '21 22', 'Second film' => '21', 'Untagged film' => '' );
+if ( 3 !== count( $items ) ) {
+    ashbpg_items_fail( "Collection mode must still render every item:\n{$html}" );
+}
+foreach ( $items as $item ) {
+    if ( $expected[ $item[2] ] !== $item[1] ) {
+        ashbpg_items_fail( "Collection mode: {$item[2]} must have data-tags=\"{$expected[ $item[2] ]}\", got \"{$item[1]}\"." );
+    }
+}
+foreach ( array( 21 => 'Films', 22 => 'Ads' ) as $id => $name ) {
+    if ( ! preg_match( '/data-filter="' . $id . '"[^>]*>\s*' . $name . '\s*</', $html ) ) {
+        ashbpg_items_fail( "Collection mode: missing filter button for {$name}." );
+    }
+}
+if ( false !== strpos( $html, 'data-filter="7"' ) ) {
+    ashbpg_items_fail( 'Collection mode must not list tag filters.' );
+}
+
+// One Collection in the grid: a bar with only "All" is noise, so none.
+$ashbpg_test_posts[101]['collections'] = array( 21 );
+$html = ashbpg_work_shortcode( array( 'filters' => 'show', 'filter_by' => 'collection' ) );
+if ( false !== strpos( $html, 'ashbpg-filters' ) && false !== strpos( $html, '<nav' ) ) {
+    ashbpg_items_fail( 'With one Collection in the grid, no filter bar should show.' );
+}
+
+// Unknown filter_by falls back to tags.
+$html = ashbpg_work_shortcode( array( 'filters' => 'show', 'filter_by' => 'bogus' ) );
+if ( false === strpos( $html, 'data-filter="9"' ) ) {
+    ashbpg_items_fail( 'An unknown filter_by must fall back to tag filters.' );
 }
 
 echo "Grid item markup contract passed.\n";

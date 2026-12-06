@@ -8,7 +8,7 @@ Stable tag: 1.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Show your video and design work in a filterable grid that fits any theme. Design it visually, then paste one shortcode.
+Show your video and design work in a filterable grid that fits any theme. One click makes your portfolio page.
 
 == Description ==
 
@@ -17,15 +17,17 @@ Ashbi Portfolio Grid turns your projects into a clean, filterable grid. Click a 
 **Simple to start**
 
 * Add a project: title, image, video link and credits.
-* Open **Grid Studio**, pick a layout and a look, and watch the preview update.
-* Copy one shortcode and paste it into any page, block or Elementor widget.
+* In **Grid Studio**, press **Create portfolio page**. You get a draft page with your grid on it.
+* Preview it, then press **Publish**.
+* Or add the **Portfolio** block to any page, or paste the shortcode into Elementor or a classic page.
 
 **Powerful when you need it**
 
 * Three layouts: grid, bento (big and small tiles) and list.
 * Four looks: Minimal, Editorial, Bold and Glass. One accent color.
 * Light, dark or automatic colors.
-* Filter buttons from your tags, plus Collections and Artists to group work.
+* A Portfolio block with a live preview and the same settings as Grid Studio.
+* Filter buttons by Collection or by tag, plus Artists to group work.
 * Drag and drop, or use the Move up and Move down buttons, to set the order.
 * Plays YouTube, Vimeo and video files.
 
@@ -41,23 +43,26 @@ Part of the free Ashbi plugin family, with [Ashbi Mega Menu](https://wordpress.o
 == Installation ==
 
 1. Install and activate the plugin.
-2. Go to **Portfolios → Add Project** and add a few projects.
-3. Go to **Portfolios → Grid Studio**, design your grid and press **Copy shortcode**.
-4. Paste it into a Shortcode block, an Elementor Shortcode widget, or any text area that runs shortcodes.
+2. Go to **Portfolios → Add Project** and add a few projects. Put them in Collections to get filter buttons.
+3. Go to **Portfolios → Grid Studio** and press **Create portfolio page**.
+4. Press **Preview**, then **Publish**.
+
+You can also add the **Portfolio** block to any page, or design a grid in Grid Studio and paste its shortcode into an Elementor Shortcode widget or any text area that runs shortcodes.
 
 == Frequently Asked Questions ==
 
 = Which shortcode do I use? =
 
-`[ashbi_portfolio]`. Grid Studio writes it for you. Examples:
+On block pages, use the **Portfolio** block instead. Elsewhere, use `[ashbi_portfolio]`. Grid Studio writes it for you. Examples:
 
 * `[ashbi_portfolio layout="bento" look="glass" accent="#e4572e"]`
 * `[ashbi_portfolio collection="campaigns" filters="show" limit="6"]`
+* `[ashbi_portfolio filters="show" filter_by="collection"]`
 * `[ashbi_portfolio artist="creator-slug" variant="artist" heading="Selected work"]`
 
 = What can I set? =
 
-`layout` (grid, bento, list), `look` (minimal, editorial, bold, glass), `theme` (light, dark, auto), `accent` (a hex color), `columns` (1–6), `limit`, `collection`, `artist`, `category` (a tag), `filters` (show, hide), `heading`, `variant` (work, artist) and `class`.
+`layout` (grid, bento, list), `look` (minimal, editorial, bold, glass), `theme` (light, dark, auto), `accent` (a hex color), `columns` (1–6), `limit`, `collection`, `artist`, `category` (a tag), `filters` (show, hide), `filter_by` (tag, collection), `heading`, `variant` (work, artist) and `class`.
 
 = I used Portfolio Grid Toolkit. Do my pages still work? =
 
@@ -125,6 +130,9 @@ The plugin connects to an outside service only to play a project's video, and on
 * Videos do not autoplay for visitors who ask for reduced motion.
 * Projects are no longer offered in menus or the toolbar, as they have no page of their own.
 * Accessibility and class-name fixes in the grid.
+* New Portfolio block with a live preview and the same settings as Grid Studio.
+* New **Create portfolio page** button in Grid Studio: a draft page with your grid, then Preview and Publish.
+* Filter buttons can group by Collection (`filter_by="collection"`). New blocks do this by default. Existing shortcodes keep tag filters.
 
 = 1.1.0 =
 * New name: Ashbi Portfolio Grid.

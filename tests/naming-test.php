@@ -46,7 +46,8 @@ foreach ( $files as $path ) {
         '/(?:wp_create_nonce|wp_verify_nonce|check_ajax_referer|wp_nonce_field)\(\s*\'([^\']+)\'/' => '/^ashbpg_/',
         '/add_action\(\s*\'wp_ajax_(?:nopriv_)?([^\']+)\'/'                       => '/^ashbpg_/',
         '/add_shortcode\(\s*\'([^\']+)\'/'                                        => '/^(ashbi_portfolio|pgtk_work)$/',
-        '/\'post_type\'\s*=>\s*\'([^\']+)\'/'                                    => '/^ashbpg_/',
+        // `page` is WordPress's own type: the plugin makes one portfolio page.
+        '/\'post_type\'\s*=>\s*\'([^\']+)\'/'                                    => '/^(ashbpg_|page$)/',
         '/\'taxonomy\'\s*=>\s*\'([^\']+)\'/'                                     => '/^(ashbpg_|post_tag$)/',
         '/add_image_size\(\s*\'([^\']+)\'/'                                      => '/^ashbpg-/',
     );
