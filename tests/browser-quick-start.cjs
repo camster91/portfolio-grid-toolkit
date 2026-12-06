@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const base = process.env.WP_BASE_URL || 'http://localhost:8888';
 
 (async () => {
-	const browser = await chromium.launch();
+	const browser = await chromium.launch({ channel: 'chromium' });
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 	const errors = [];
 	page.on('pageerror', (e) => {

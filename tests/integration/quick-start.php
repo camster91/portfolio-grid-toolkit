@@ -39,14 +39,15 @@ add_filter(
     PHP_INT_MAX
 );
 
-$ashbpg_qs_failures = array();
+// wp eval-file runs this file inside a function, so failures live in
+// $GLOBALS rather than a top-level variable.
+$GLOBALS['ashbpg_qs_failures'] = array();
 function ashbpg_qs_check( $condition, $message ) {
-    global $ashbpg_qs_failures;
     if ( $condition ) {
         WP_CLI::log( 'ok   ' . $message );
     } else {
         WP_CLI::log( 'FAIL ' . $message );
-        $ashbpg_qs_failures[] = $message;
+        $GLOBALS['ashbpg_qs_failures'][] = $message;
     }
 }
 
@@ -232,7 +233,7 @@ wp_delete_user( $sub );
 wp_delete_user( $drafter );
 remove_role( 'ashbpg_qs_drafter' );
 
-if ( $ashbpg_qs_failures ) {
-    WP_CLI::error( count( $ashbpg_qs_failures ) . " check(s) failed:\n- " . implode( "\n- ", $ashbpg_qs_failures ) );
+if ( $GLOBALS['ashbpg_qs_failures'] ) {
+    WP_CLI::error( count( $GLOBALS['ashbpg_qs_failures'] ) . " check(s) failed:\n- " . implode( "\n- ", $GLOBALS['ashbpg_qs_failures'] ) );
 }
 WP_CLI::success( 'Portfolio block and Create portfolio page work on real WordPress.' );
