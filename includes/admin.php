@@ -158,10 +158,20 @@ function ashbpg_studio_config() {
             array(
                 'key'     => 'filters',
                 'type'    => 'toggle',
-                'label'   => __( 'Show tag filter buttons', 'ashbi-portfolio-grid' ),
+                'label'   => __( 'Show filter buttons', 'ashbi-portfolio-grid' ),
                 'default' => false,
                 'on'      => 'show',
                 'off'     => 'hide',
+            ),
+            array(
+                'key'     => 'filter_by',
+                'type'    => 'seg',
+                'label'   => __( 'Filter by', 'ashbi-portfolio-grid' ),
+                'default' => 'tag',
+                'options' => array(
+                    array( 'tag', __( 'Tags', 'ashbi-portfolio-grid' ) ),
+                    array( 'collection', __( 'Collections', 'ashbi-portfolio-grid' ) ),
+                ),
             ),
         ),
         'preview'   => array(
@@ -215,6 +225,9 @@ function ashbpg_preview_atts( $raw ) {
         $atts['heading'] = sanitize_text_field( (string) $raw['heading'] );
     }
     $atts['filters'] = ! empty( $raw['filters'] ) && '0' !== (string) $raw['filters'] ? 'show' : 'hide';
+    if ( isset( $raw['filter_by'] ) && is_scalar( $raw['filter_by'] ) ) {
+        $atts['filter_by'] = 'collection' === (string) $raw['filter_by'] ? 'collection' : 'tag';
+    }
     return $atts;
 }
 

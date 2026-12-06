@@ -47,6 +47,11 @@ if ( 'hide' !== ashbpg_preview_atts( array( 'filters' => '0' ) )['filters'] || '
     exit( 1 );
 }
 
+if ( 'collection' !== ( ashbpg_preview_atts( array( 'filter_by' => 'collection' ) )['filter_by'] ?? '' ) || 'tag' !== ( ashbpg_preview_atts( array( 'filter_by' => 'x<y' ) )['filter_by'] ?? '' ) ) {
+    fwrite( STDERR, "Studio preview must pass filter_by as collection or tag.\n" );
+    exit( 1 );
+}
+
 $source = file_get_contents( dirname( __DIR__ ) . '/includes/admin.php' );
 if ( false === strpos( $source, "check_ajax_referer( 'ashbpg_preview', 'nonce' )" ) || false === strpos( $source, "current_user_can( 'edit_posts' )" ) ) {
     fwrite( STDERR, "The preview endpoint must check its nonce and capability.\n" );
