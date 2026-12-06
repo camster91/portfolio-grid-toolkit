@@ -21,6 +21,8 @@ const base = process.env.WP_BASE_URL || 'http://localhost:8888';
 		errors.push(e.message);
 	});
 	fs.mkdirSync('browser-results', { recursive: true });
+	// Screenshots are for people reading a failed run; they must never fail it.
+	const shot = (name) => page.screenshot({ path: 'browser-results/' + name + '.png', fullPage: true, timeout: 5000 }).catch((e) => console.log('Screenshot skipped:', e.message.split('\n')[0]));
 	try {
 		await page.goto(base + '/wp-login.php');
 		await page.locator('#user_login').fill('admin');
@@ -35,7 +37,7 @@ const base = process.env.WP_BASE_URL || 'http://localhost:8888';
 			create.click(),
 		]);
 		await page.waitForLoadState('networkidle');
-		await page.screenshot({ path: 'browser-results/studio-after-create.png', fullPage: true });
+		await shot('studio-after-create');
 
 		const edit = page.getByRole('link', { name: 'Edit page' });
 		await edit.waitFor();
@@ -48,14 +50,14 @@ const base = process.env.WP_BASE_URL || 'http://localhost:8888';
 			? page.frameLocator('iframe[name="editor-canvas"]')
 			: page;
 		await frame.locator('.wp-block-ashbpg-portfolio .ashbpg-container').first().waitFor({ timeout: 30000 });
-		await page.screenshot({ path: 'browser-results/editor-block.png', fullPage: true });
+		await shot('editor-block');
 
 		const blocks = await page.evaluate(() => wp.data.select('core/block-editor').getBlocks().map((b) => b.name));
 		assert.deepEqual(blocks, ['ashbpg/portfolio'], 'the new page holds one Portfolio block');
 		assert.deepEqual(errors, [], 'no browser runtime errors');
 		console.log('Browser quick start flow passed.');
 	} catch (error) {
-		await page.screenshot({ path: 'browser-results/failure.png', fullPage: true }).catch(() => {});
+		await shot('failure');
 		console.error('Original browser failure:', error);
 		process.exitCode = 1;
 	} finally {

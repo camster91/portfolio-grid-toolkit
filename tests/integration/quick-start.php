@@ -22,10 +22,20 @@ if ( ! function_exists( 'ashbpg_portfolio_page_id' ) ) {
     }
 }
 
+// Note the address before anything else filters it (WP-CLI hooks
+// wp_redirect too), then stop the request.
 add_filter(
     'wp_redirect',
     function ( $location ) {
-        throw new Ashbpg_QS_Exit( 'redirect:' . $location );
+        $GLOBALS['ashbpg_qs_redirect'] = (string) $location;
+        return $location;
+    },
+    -PHP_INT_MAX
+);
+add_filter(
+    'wp_redirect',
+    function () {
+        throw new Ashbpg_QS_Exit( 'redirect:' . $GLOBALS['ashbpg_qs_redirect'] );
     },
     PHP_INT_MAX
 );
