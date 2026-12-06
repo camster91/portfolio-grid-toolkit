@@ -24,6 +24,17 @@ function ashbpg_portfolio_page_id() {
 }
 
 /**
+ * Whether the portfolio page is waiting to be published. Private and
+ * scheduled pages are left as their owner set them.
+ *
+ * @param int $id Page ID.
+ * @return bool
+ */
+function ashbpg_portfolio_page_is_unpublished( $id ) {
+    return in_array( get_post_status( $id ), array( 'draft', 'pending' ), true );
+}
+
+/**
  * Content for a new portfolio page: the block, or the shortcode when pages
  * are edited with the classic editor.
  *
@@ -86,9 +97,17 @@ function ashbpg_handle_publish_page() {
     check_admin_referer( 'ashbpg_publish_page' );
 
     $result = 'failed';
-    if ( $id ) {
-        wp_publish_post( $id );
-        $result = 'publish' === get_post_status( $id ) ? 'published' : 'failed';
+    if ( $id && ashbpg_portfolio_page_is_unpublished( $id ) ) {
+        // wp_update_post(), not wp_publish_post(): it also gives the page its
+        // slug, so it gets its own address under pretty permalinks.
+        $updated = wp_update_post(
+            array(
+                'ID'          => $id,
+                'post_status' => 'publish',
+            ),
+            true
+        );
+        $result = ! is_wp_error( $updated ) && 'publish' === get_post_status( $id ) ? 'published' : 'failed';
     }
 
     wp_safe_redirect( ashbpg_studio_url( $result ) );
@@ -124,12 +143,17 @@ function ashbpg_render_page_panel() {
         <?php else :
             $status    = get_post_status( $id );
             $published = 'publish' === $status;
+            $waiting   = ashbpg_portfolio_page_is_unpublished( $id );
             ?>
             <h2><?php echo esc_html( get_the_title( $id ) ); ?></h2>
             <p>
                 <?php
                 if ( $published ) {
                     esc_html_e( 'Your portfolio page is live.', 'ashbi-portfolio-grid' );
+                } elseif ( 'private' === $status ) {
+                    esc_html_e( 'Your portfolio page is private. Only logged-in editors can see it.', 'ashbi-portfolio-grid' );
+                } elseif ( 'future' === $status ) {
+                    esc_html_e( 'Your portfolio page is scheduled. It goes live on its publish date.', 'ashbi-portfolio-grid' );
                 } else {
                     esc_html_e( 'Your portfolio page is a draft. Preview it, then publish when you are happy.', 'ashbi-portfolio-grid' );
                 }
@@ -145,7 +169,7 @@ function ashbpg_render_page_panel() {
                     <a class="button" href="<?php echo esc_url( (string) get_edit_post_link( $id, 'raw' ) ); ?>"><?php esc_html_e( 'Edit page', 'ashbi-portfolio-grid' ); ?></a>
                 <?php endif; ?>
             </p>
-            <?php if ( ! $published && current_user_can( 'publish_pages' ) && current_user_can( 'edit_post', $id ) ) : ?>
+            <?php if ( $waiting && current_user_can( 'publish_pages' ) && current_user_can( 'edit_post', $id ) ) : ?>
                 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                     <input type="hidden" name="action" value="ashbpg_publish_page">
                     <?php wp_nonce_field( 'ashbpg_publish_page' ); ?>

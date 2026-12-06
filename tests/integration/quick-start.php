@@ -188,6 +188,12 @@ wp_set_current_user( $drafter );
 $result = ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page' );
 ashbpg_qs_check( 'die:403' === $result && 'draft' === get_post_status( $third ), "A user who cannot publish pages cannot publish it ({$result})." );
 
+// Someone who may publish pages, but not edit other people's, cannot publish
+// the admin's page.
+wp_set_current_user( $publisher );
+$result = ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page' );
+ashbpg_qs_check( 'die:403' === $result && 'draft' === get_post_status( $third ), "Publishing someone else's page needs edit rights on it ({$result}, " . get_post_status( $third ) . ').' );
+
 wp_set_current_user( $admin );
 $result = ashbpg_qs_post( 'ashbpg_publish_page', null );
 ashbpg_qs_check( 0 === strpos( $result, 'die:' ) && 'draft' === get_post_status( $third ), "Publish without a nonce is refused ({$result})." );
@@ -197,12 +203,7 @@ $result = ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page', array( '
 ashbpg_qs_check( 'draft' === get_post_status( $other ), 'Publish only ever touches the remembered portfolio page.' );
 wp_delete_post( $other, true );
 
-// Someone who may publish pages, but not edit other people's, cannot publish
-// the admin's page.
-wp_set_current_user( $publisher );
-$result = ashbpg_qs_post( 'ashbpg_publish_page', 'ashbpg_publish_page' );
-ashbpg_qs_check( 'die:403' === $result && 'draft' === get_post_status( $third ), "Publishing someone else's page needs edit rights on it ({$result}, " . get_post_status( $third ) . ').' );
-
+wp_set_current_user( $admin );
 // A private or scheduled page is never published by this button.
 wp_set_current_user( $admin );
 foreach ( array( 'private' => null, 'future' => gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS ) ) as $status => $date ) {

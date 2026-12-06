@@ -65,5 +65,10 @@ function ashbpg_block_atts( $attributes ) {
  * @return string
  */
 function ashbpg_render_block( $attributes ) {
-    return ashbpg_work_shortcode( ashbpg_block_atts( $attributes ) );
+    // The wrapper carries block supports (alignment, extra CSS class).
+    return sprintf(
+        '<div %1$s>%2$s</div>',
+        get_block_wrapper_attributes(),
+        ashbpg_work_shortcode( ashbpg_block_atts( $attributes ) )
+    );
 }

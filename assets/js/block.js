@@ -28,7 +28,7 @@
 				};
 			};
 			var collections = useSelect(function (select) {
-				return select('core').getEntityRecords('taxonomy', 'ashbpg_collection', { per_page: 100, hide_empty: false }) || [];
+				return select('core').getEntityRecords('taxonomy', 'ashbpg_collection', { per_page: 100, hide_empty: false, context: 'view' }) || [];
 			}, []);
 			var collectionOptions = [{ value: '', label: __('All collections', D) }].concat(
 				collections.map(function (term) {
