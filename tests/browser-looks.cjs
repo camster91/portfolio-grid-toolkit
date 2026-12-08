@@ -67,7 +67,8 @@ const transparent = (c) => !c || c.a === 0;
 		for (const scheme of ['light', 'dark']) {
 			const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
 			const page = await context.newPage();
-			await page.goto(base + '/looks/', { waitUntil: 'load' });
+			// ?pagename works with plain links (wp-env) and pretty links alike.
+			await page.goto(base + '/?pagename=looks', { waitUntil: 'load' });
 			await page.locator('.ashbpg-case-minimal-light').waitFor();
 			await page.screenshot({ path: `browser-results/looks-${scheme}.png`, fullPage: true }).catch(() => {});
 
