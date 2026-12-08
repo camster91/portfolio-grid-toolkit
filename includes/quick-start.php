@@ -133,6 +133,17 @@ function ashbpg_handle_create_page() {
     $design = isset( $_POST['design'] ) && is_string( $_POST['design'] ) ? wp_unslash( $_POST['design'] ) : '';
 
     $result = 'created';
+    // A double click sends two requests at once. add_option() is atomic (the
+    // option name is unique), so only one of them makes the page; a lock older
+    // than a minute is from a request that died and is taken over.
+    $lock = 'ashbpg_creating_page';
+    if ( ! add_option( $lock, time(), '', false ) ) {
+        if ( time() - (int) get_option( $lock, 0 ) < MINUTE_IN_SECONDS ) {
+            wp_safe_redirect( ashbpg_studio_url( $result ) );
+            exit;
+        }
+        update_option( $lock, time(), false );
+    }
     if ( ! ashbpg_portfolio_page_id() ) {
         $id = wp_insert_post(
             array(
@@ -151,6 +162,7 @@ function ashbpg_handle_create_page() {
             update_option( 'ashbpg_portfolio_page', (int) $id, false );
         }
     }
+    delete_option( $lock );
 
     wp_safe_redirect( ashbpg_studio_url( $result ) );
     exit;

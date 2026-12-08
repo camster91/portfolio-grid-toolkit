@@ -108,6 +108,11 @@ function ashbpg_items_fail( $message ) {
 require dirname( __DIR__ ) . '/includes/shortcode.php';
 
 $html = ashbpg_work_shortcode( array( 'filters' => 'show' ) );
+// Screen readers hear how many projects a filter leaves.
+if ( ! preg_match( '/<p class="ashbpg-filter-status ashbpg-sr-only" role="status" data-template="Projects shown: %d"><\/p>/', $html ) ) {
+    fwrite( STDERR, "Filters need a role=status line with a translated 'Projects shown: %d' template.\n" );
+    exit( 1 );
+}
 
 // Stable order: menu_order first, then a tie-breaker.
 $orderby = $ashbpg_test_query_args['orderby'] ?? null;

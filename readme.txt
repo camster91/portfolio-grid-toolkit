@@ -125,7 +125,10 @@ The plugin connects to an outside service only to play a project's video, and on
 * Projects, Collections, Artists and credits now use the plugin's own names (`ashbpg_project`, `ashbpg_collection`, `ashbpg_artist`, `ashbpg_client` and so on) instead of names shared with themes and other plugins.
 * Moving data from earlier versions is your choice: a notice offers **Move them over** or **Not mine**. Nothing moves on its own, and new sites have nothing to move. When another theme or plugin uses the `portfolio` post type, its posts are left alone and only **Not mine** is offered. Menu links to a portfolio archive are never changed.
 * Projects without a video now open in the pop-up with their image and credits, instead of being greyed out.
-* Unlisted Vimeo videos and youtube-nocookie.com links now play.
+* Unlisted Vimeo videos, Vimeo showcase links and youtube-nocookie.com links now play.
+* The projects list no longer warns about a missing video, as video is optional; the video field says what happens without one.
+* Screen readers hear how many projects a filter shows, and the pop-up image is no longer read twice.
+* Clicking Create portfolio page twice makes one page. Text on phones is at least 12px.
 * Looks: credits are easier to read, Dark (and Auto on a dark system) paints its own panel so it reads on any page, Glass shows each project on a frosted card, the keyboard focus ring always contrasts with the background, and text on the accent colour turns black when the accent is light (such as orange or green).
 * Tag filters now hide the projects they filter out, also for tags with non-Latin names or names such as "hidden".
 * Sorting one Collection or Artist no longer changes the order of other grids. Projects with the same order keep a stable order.

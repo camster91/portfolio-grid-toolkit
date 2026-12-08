@@ -173,7 +173,7 @@ function ashbpg_render_portfolio_meta_box( $post ) {
 
     $fields = array(
         'subtitle'      => array( __( 'Grid subtitle / agency', 'ashbi-portfolio-grid' ), 'text', __( 'Shown directly beneath the project title.', 'ashbi-portfolio-grid' ) ),
-        'video_link'    => array( __( 'Main video URL', 'ashbi-portfolio-grid' ), 'url', __( 'Vimeo, YouTube, or a direct MP4 URL.', 'ashbi-portfolio-grid' ) ),
+        'video_link'    => array( __( 'Main video URL', 'ashbi-portfolio-grid' ), 'url', __( 'Vimeo, YouTube, or a direct MP4 URL. Optional. Without a video, the project opens its featured image and credits.', 'ashbi-portfolio-grid' ) ),
         'client'        => array( __( 'Client credit', 'ashbi-portfolio-grid' ), 'text', '' ),
         'agency'        => array( __( 'Agency credit', 'ashbi-portfolio-grid' ), 'text', '' ),
         'director'      => array( __( 'Director credit', 'ashbi-portfolio-grid' ), 'text', '' ),
@@ -255,7 +255,8 @@ function ashbpg_render_portfolio_column( $column, $post_id ) {
         $video_url = get_post_meta( $post_id, 'ashbpg_video_link', true );
         echo $video_url
             ? '<span class="dashicons dashicons-yes-alt" aria-label="' . esc_attr__( 'Video configured', 'ashbi-portfolio-grid' ) . '"></span>'
-            : '<span class="dashicons dashicons-warning" aria-label="' . esc_attr__( 'Video missing', 'ashbi-portfolio-grid' ) . '"></span>';
+            // Video is optional: without one the project opens its image.
+            : '<span aria-hidden="true">&mdash;</span><span class="screen-reader-text">' . esc_html__( 'No video', 'ashbi-portfolio-grid' ) . '</span>';
     }
 }
 

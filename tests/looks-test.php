@@ -90,4 +90,9 @@ if ( ! preg_match( '/linear-gradient\(to top,\s*rgb\(0 0 0 \/ ([\d.]+)\),\s*rgb\
     ashbpg_looks_fail( 'The bento shade must be at least 75% black at the bottom and 55% up to 60% of the caption.' );
 }
 
+// Nothing smaller than 12px, also on phones.
+if ( preg_match_all( '/font-size:\s*(\d+(?:\.\d+)?)px/', $css, $sizes ) && min( array_map( 'floatval', $sizes[1] ) ) < 12 ) {
+    ashbpg_looks_fail( 'Text must be at least 12px; found ' . min( $sizes[1] ) . 'px.' );
+}
+
 echo "Looks stylesheet contract passed.\n";
