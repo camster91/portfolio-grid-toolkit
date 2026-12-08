@@ -110,4 +110,16 @@ if ( ! preg_match( '/only when a visitor (opens|plays)/i', $services ) ) {
     ashbpg_readme_test_fail( 'External services section must say data is sent only when a visitor opens a video.' );
 }
 
+// The upgrade FAQ quotes the notice as it is now, and asks for a backup.
+if ( false !== strpos( $readme, 'from an earlier version of Ashbi Portfolio Grid. Move them over?' ) ) {
+    ashbpg_readme_test_fail( 'The FAQ quotes the old migration notice; it no longer claims the posts are this plugin\'s.' );
+}
+if ( false === stripos( $readme, 'back up your database' ) ) {
+    ashbpg_readme_test_fail( 'The upgrade FAQ must ask for a database backup before moving.' );
+}
+// The second shortcode name is explained: it is this plugin's own 1.0 name.
+if ( ! preg_match( '/`\[pgtk_work\]`[^\n]*1\.0[^\n]*same as `\[ashbi_portfolio\]`/', $readme ) ) {
+    ashbpg_readme_test_fail( 'The FAQ must explain that [pgtk_work] is the 1.0 name and works the same as [ashbi_portfolio].' );
+}
+
 echo "readme.txt directory rules passed.\n";

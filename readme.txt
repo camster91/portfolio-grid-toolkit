@@ -66,13 +66,13 @@ On block pages, use the **Portfolio** block instead. Elsewhere, use `[ashbi_port
 
 = I used Portfolio Grid Toolkit. Do my pages still work? =
 
-Yes. The old `[pgtk_work]` shortcode still works, and your projects, credits and order stay the same.
+Yes. `[pgtk_work]` is this plugin's shortcode name from 1.0, when it was called Portfolio Grid Toolkit. It works the same as `[ashbi_portfolio]` and is kept only so pages made with 1.0 keep working. Use `[ashbi_portfolio]` on new pages.
 
 = What changes when I update from 1.1.0 or earlier? =
 
 Earlier versions stored projects under shared names such as the `portfolio` post type and `client` field, which other themes and plugins also use. Version 1.2.0 uses its own names (`ashbpg_project` and so on), so your projects do not show in the grid until you move them.
 
-After the update, administrators see a notice on the dashboard and the Projects screen: "Found N projects from an earlier version of Ashbi Portfolio Grid. Move them over?" Press **Move them over** to move your projects, Collections, Artists and credits to the new names. Nothing changes until you press it. The move keeps their content, order and IDs, and your shortcodes and old Portfolios bookmarks keep working. Large sites move in batches; the notice shows how many are left and finishes in the background.
+After the update, administrators see a notice on the dashboard and the Projects screen: "This site has N posts of the type “portfolio”." Many themes use that name too, so only move them if they came from this plugin. Back up your database first, then press **Move them over** to move your projects, Collections, Artists and credits to the new names. Nothing changes until you press it. If another theme or plugin still uses the `portfolio` post type, the posts are its own: the notice only offers **Not mine** and nothing is moved. The move keeps their content, order and IDs, and your shortcodes and old Portfolios bookmarks keep working. Large sites move in batches; the notice shows how many are left and finishes in the background.
 
 If those posts are not from this plugin, press **Not mine** and nothing is touched.
 
