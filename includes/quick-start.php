@@ -139,7 +139,9 @@ function ashbpg_handle_create_page() {
                 'post_type'    => 'page',
                 'post_status'  => 'draft',
                 'post_title'   => __( 'Portfolio', 'ashbi-portfolio-grid' ),
-                'post_content' => ashbpg_portfolio_page_content( $design ),
+                // wp_insert_post() unslashes, which would strip the \u0022
+                // escapes from block attributes such as a quoted heading.
+                'post_content' => wp_slash( ashbpg_portfolio_page_content( $design ) ),
             ),
             true
         );

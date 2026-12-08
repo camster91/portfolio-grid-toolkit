@@ -44,7 +44,7 @@ function contrast(a, b) {
 const transparent = (c) => !c || c.a === 0;
 
 (async () => {
-	const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+	const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' });
 	fs.mkdirSync('browser-results', { recursive: true });
 	const failures = [];
 	try {
