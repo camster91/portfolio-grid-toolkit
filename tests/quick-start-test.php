@@ -110,4 +110,44 @@ if ( ! preg_match( '/onChange\s*=\s*function[^}]*ashbpg-page-design/s', $source 
     ashbpg_qs_fail( "The Studio must copy its settings into #ashbpg-page-design on every change." );
 }
 
+// ---- A double click makes one page -----------------------------------------
+// The second request arrives while the first is still creating the page: it
+// must not make a second page.
+$ashbpg_qs_options = array();
+$ashbpg_qs_inserts = 0;
+class Ashbpg_QS_Redirect extends Exception {}
+define( 'MINUTE_IN_SECONDS', 60 );
+function current_user_can() { return true; }
+function check_admin_referer() { return 1; }
+function wp_unslash( $v ) { return $v; }
+function wp_slash( $v ) { return $v; }
+function esc_html__( $t ) { return $t; }
+function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; }
+function add_query_arg( $k, $v, $url ) { return $url . '&' . $k . '=' . $v; }
+function get_post() { return null; }
+function is_wp_error() { return false; }
+function get_option( $k, $d = false ) { global $ashbpg_qs_options; return array_key_exists( $k, $ashbpg_qs_options ) ? $ashbpg_qs_options[ $k ] : $d; }
+function update_option( $k, $v ) { global $ashbpg_qs_options; $ashbpg_qs_options[ $k ] = $v; return true; }
+function add_option( $k, $v ) { global $ashbpg_qs_options; if ( array_key_exists( $k, $ashbpg_qs_options ) ) { return false; } $ashbpg_qs_options[ $k ] = $v; return true; }
+function delete_option( $k ) { global $ashbpg_qs_options; unset( $ashbpg_qs_options[ $k ] ); return true; }
+function wp_insert_post() { global $ashbpg_qs_inserts; return 900 + ++$ashbpg_qs_inserts; }
+function wp_safe_redirect( $url ) { throw new Ashbpg_QS_Redirect( $url ); }
+function ashbpg_qs_create() {
+    try { ashbpg_handle_create_page(); } catch ( Ashbpg_QS_Redirect $r ) { return $r->getMessage(); }
+    return '';
+}
+
+$_POST = array();
+$ashbpg_qs_options['ashbpg_creating_page'] = time(); // First click still running.
+$url = ashbpg_qs_create();
+if ( 0 !== $ashbpg_qs_inserts || false === strpos( $url, 'ashbpg_page=created' ) ) {
+    ashbpg_qs_fail( "A second click while the page is being made must not make another page ({$ashbpg_qs_inserts} made, {$url})." );
+}
+
+$ashbpg_qs_options = array( 'ashbpg_creating_page' => time() - 120 ); // A crashed request: old lock.
+ashbpg_qs_create();
+if ( 1 !== $ashbpg_qs_inserts || isset( $ashbpg_qs_options['ashbpg_creating_page'] ) || 901 !== ( $ashbpg_qs_options['ashbpg_portfolio_page'] ?? 0 ) ) {
+    ashbpg_qs_fail( 'An old lock must not block Create forever, and the lock must be cleared after making the page.' );
+}
+
 echo "Create portfolio page design contract passed.\n";

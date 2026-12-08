@@ -36,6 +36,7 @@ $expected = array(
     'option:ashbpg_collection_children',
     'option:portfolio_collection_children',
     'option:ashbpg_portfolio_page',
+    'option:ashbpg_creating_page',
 );
 
 function ashbpg_uninstall_test_check( $deleted, $expected, $label ) {

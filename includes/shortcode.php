@@ -301,6 +301,8 @@ function ashbpg_work_shortcode( $atts ) {
                         <?php echo esc_html( $term->name ); ?>
                     </button>
                 <?php endforeach; ?>
+                <?php /* translators: %d: number of projects the selected filter shows. */ ?>
+                <p class="ashbpg-filter-status ashbpg-sr-only" role="status" data-template="<?php esc_attr_e( 'Projects shown: %d', 'ashbi-portfolio-grid' ); ?>"></p>
             </nav>
         <?php endif; ?>
 

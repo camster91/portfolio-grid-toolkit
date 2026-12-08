@@ -51,7 +51,9 @@
             return null;
         }
 
-        var match = url.pathname.match(/(?:video\/)?(\d+)(?:\/([0-9a-f]+))?/i);
+        // A /video/ID segment wins (showcase and album links carry their own
+        // ID first); otherwise the first all-digit segment, then the hash.
+        var match = url.pathname.match(/\/video\/(\d+)(?:\/([0-9a-f]+))?/i) || url.pathname.match(/\/(\d+)(?:\/([0-9a-f]+))?(?:\/|$)/i);
         if (!match) {
             return null;
         }
@@ -260,7 +262,8 @@
             if (!media && imageUrl) {
                 media = document.createElement('img');
                 media.src = imageUrl.href;
-                media.alt = title;
+                // The pop-up heading already names the project.
+                media.alt = '';
                 media.className = 'ashbpg-modal-image';
             }
             modal.classList.toggle('ashbpg-modal--no-media', !media);
@@ -338,13 +341,21 @@
                     filterButton.setAttribute('aria-pressed', selected ? 'true' : 'false');
                 });
 
+                var shown = 0;
                 items.forEach(function (item) {
                     // data-tags holds the item's tag IDs, separated by spaces.
                     var tags = (item.getAttribute('data-tags') || '').split(/\s+/);
                     var visible = filter === 'all' || tags.indexOf(filter) !== -1;
                     item.hidden = !visible;
                     item.classList.toggle('is-filtered-out', !visible);
+                    shown += visible ? 1 : 0;
                 });
+
+                // Screen readers hear how many projects the filter leaves.
+                var status = container.querySelector('.ashbpg-filter-status');
+                if (status) {
+                    status.textContent = (status.getAttribute('data-template') || '%d').replace('%d', String(shown));
+                }
             });
         });
 

@@ -31,6 +31,7 @@ function ashbpg_uninstall_site_cleanup() {
     delete_option( 'portfolio_collection_children' );
     // The page itself is the site's content and stays.
     delete_option( 'ashbpg_portfolio_page' );
+    delete_option( 'ashbpg_creating_page' );
 }
 
 /**

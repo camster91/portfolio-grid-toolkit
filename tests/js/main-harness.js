@@ -94,6 +94,7 @@ function buildPage() {
         filters[id] = nav.appendChild(new FakeElement('button', { class: cls || 'ashbpg-filter-btn ashbpg-pill', 'data-filter': id, 'aria-pressed': id === 'all' ? 'true' : 'false' }));
         filters[id].textContent = label;
     });
+    const status = nav.appendChild(new FakeElement('p', { class: 'ashbpg-filter-status ashbpg-sr-only', role: 'status', 'data-template': 'Projects shown: %d' }));
     const grid = container.appendChild(new FakeElement('div', { class: 'ashbpg-grid' }));
     const items = {
         first: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '7 8', 'data-title': 'First film', 'data-video': 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'data-caption': 'Client: Acme\nDirector: Someone' })),
@@ -106,6 +107,8 @@ function buildPage() {
         // No video and no image: the pop-up still shows the title and credits.
         creditsOnly: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Credits only', 'data-caption': 'Director: Someone' })),
         unlisted: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Unlisted', 'data-video': 'https://vimeo.com/123456/abcdef1234' })),
+        showcase: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Showcase', 'data-video': 'https://vimeo.com/showcase/111111/video/222222' })),
+        channel: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Channel', 'data-video': 'https://vimeo.com/channels/staffpicks/333333' })),
         unlistedPlayer: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Unlisted player', 'data-video': 'https://player.vimeo.com/video/654321?h=0a1b2c3d' })),
         nocookie: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'No cookie', 'data-video': 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' }))
     };
@@ -166,6 +169,10 @@ page.filters['9'].click();
 check(JSON.stringify(visible(page.items)) === JSON.stringify(['second']), 'Filtering by tag 9 should show only the second item, showed: ' + visible(page.items));
 page.filters.all.click();
 check(visible(page.items).length === Object.keys(page.items).length, 'The "All" filter should show every item.');
+page.filters['8'].click();
+const status = page.container.querySelector('.ashbpg-filter-status');
+check(status && status.textContent === 'Projects shown: 1', 'After a filter, the status line must say how many projects show, got: ' + (status && status.textContent));
+page.filters.all.click();
 
 // --- Selected filter uses the prefixed class. ---
 page.filters['9'].click();
@@ -199,7 +206,8 @@ page.modal.close();
 page.items.still.click();
 const still = page.video.children[0];
 check(page.modal.open === true, 'An image-only project must open the pop-up.');
-check(still && still.tagName === 'IMG' && still.src === 'https://example.test/still-large.jpg' && still.alt === 'Still life', 'An image-only project must show its image with the title as alt text, got: ' + (still && still.tagName + ' ' + still.src + ' ' + still.alt));
+// The pop-up heading already names the project, so the image is not read twice.
+check(still && still.tagName === 'IMG' && still.src === 'https://example.test/still-large.jpg' && still.alt === '', 'An image-only project must show its image with empty alt text (the heading names it), got: ' + (still && still.tagName + ' ' + still.src + ' ' + still.alt));
 check(page.caption.children.length === 1 && page.title.textContent === 'Still life', 'An image-only project must show its title and credits.');
 page.modal.close();
 page.items.creditsOnly.click();
@@ -208,6 +216,10 @@ check(page.modal.open === true && page.video.children.length === 0 && page.capti
 // --- Unlisted Vimeo links keep their privacy hash; youtube-nocookie links play. ---
 let unlisted = openAndGet(page, 'unlisted');
 check(unlisted && /player\.vimeo\.com\/video\/123456\?/.test(unlisted.src) && /[?&]h=abcdef1234(&|$)/.test(unlisted.src), 'An unlisted Vimeo link must pass its hash as h=, got: ' + (unlisted && unlisted.src));
+let showcase = openAndGet(page, 'showcase');
+check(showcase && /player\.vimeo\.com\/video\/222222\?/.test(showcase.src), 'A Vimeo showcase link must play the video, not the showcase, got: ' + (showcase && showcase.src));
+showcase = openAndGet(page, 'channel');
+check(showcase && /player\.vimeo\.com\/video\/333333\?/.test(showcase.src), 'A Vimeo channel link must play its video, got: ' + (showcase && showcase.src));
 unlisted = openAndGet(page, 'unlistedPlayer');
 check(unlisted && /video\/654321\?/.test(unlisted.src) && /[?&]h=0a1b2c3d(&|$)/.test(unlisted.src), 'A Vimeo player link must keep its h= hash, got: ' + (unlisted && unlisted.src));
 const nocookie = openAndGet(page, 'nocookie');

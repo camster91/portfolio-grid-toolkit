@@ -250,4 +250,31 @@ if ( $ashbpg_test_saved ) {
     exit( 1 );
 }
 
+// Video is optional: a project without one opens its image, so the list
+// must not warn, and the field help must say so.
+$ashbpg_test_meta = array();
+function get_post_meta( $post_id, $key ) { global $ashbpg_test_meta; return $ashbpg_test_meta[ $key ] ?? ''; }
+function esc_attr__( $text ) { return $text; }
+function esc_html__( $text ) { return $text; }
+function esc_attr( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES ); }
+function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES ); }
+function wp_nonce_field() {}
+function get_the_post_thumbnail() { return ''; }
+
+ob_start();
+ashbpg_render_portfolio_column( 'ashbpg_video', 5 );
+$ashbpg_cell = ob_get_clean();
+if ( false !== strpos( $ashbpg_cell, 'warning' ) || false !== stripos( $ashbpg_cell, 'missing' ) || false === strpos( $ashbpg_cell, 'No video' ) ) {
+    fwrite( STDERR, "A project without a video must show a calm 'No video' cell, not a warning: {$ashbpg_cell}\n" );
+    exit( 1 );
+}
+
+ob_start();
+ashbpg_render_portfolio_meta_box( (object) array( 'ID' => 5 ) );
+$ashbpg_box = ob_get_clean();
+if ( false === strpos( $ashbpg_box, 'Optional. Without a video, the project opens its featured image and credits.' ) ) {
+    fwrite( STDERR, "The video field must say it is optional and what happens without one.\n" );
+    exit( 1 );
+}
+
 echo "Portfolio content model contract passed.\n";
