@@ -34,6 +34,7 @@ foreach ( array(
 }
 $defaults = array(
     'collection' => '',
+    'artist'     => '',
     'layout'     => 'grid',
     'columns'    => 3,
     'look'       => 'minimal',
@@ -79,6 +80,7 @@ if ( $want !== ashbpg_block_atts( array() ) ) {
 $atts = ashbpg_block_atts(
     array(
         'collection' => 'films',
+        'artist'     => 'jane-doe',
         'columns'    => 9,
         'limit'      => 5,
         'heading'    => 'Work',
@@ -97,6 +99,7 @@ $want = array(
     'filters'    => 'hide',
     'filter_by'  => 'tag',
     'collection' => 'films',
+    'artist'     => 'jane-doe',
     'accent'     => '#e4572e',
     'limit'      => '5',
     'heading'    => 'Work',
@@ -107,6 +110,9 @@ if ( $want !== $atts ) {
     ashbpg_block_test_fail( "Block attributes must map to clean shortcode attributes:\n" . var_export( $atts, true ) );
 }
 
+if ( ! preg_match( "/getEntityRecords\\('taxonomy', 'ashbpg_artist'/", file_get_contents( dirname( __DIR__ ) . '/assets/js/block.js' ) ) || false === strpos( file_get_contents( dirname( __DIR__ ) . '/assets/js/block.js' ), "set('artist')" ) ) {
+    ashbpg_block_test_fail( 'The block needs an Artist picker, like Grid Studio.' );
+}
 if ( 'collection' !== ashbpg_block_atts( array( 'filterBy' => 'nonsense' ) )['filter_by'] ) {
     ashbpg_block_test_fail( 'An unknown filterBy must fall back to the block default, collection.' );
 }

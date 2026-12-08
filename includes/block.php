@@ -45,7 +45,7 @@ function ashbpg_block_atts( $attributes ) {
         'filters'   => array_key_exists( 'filters', $attributes ) && ! $attributes['filters'] ? 'hide' : 'show',
         'filter_by' => 'tag' === $text( 'filterBy', 'collection' ) ? 'tag' : 'collection',
     );
-    foreach ( array( 'collection', 'accent', 'heading' ) as $key ) {
+    foreach ( array( 'collection', 'artist', 'accent', 'heading' ) as $key ) {
         $value = $text( $key, '' );
         if ( '' !== $value ) {
             $atts[ $key ] = $value;

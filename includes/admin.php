@@ -212,9 +212,15 @@ function ashbpg_studio_config() {
 function ashbpg_preview_atts( $raw ) {
     $raw  = is_array( $raw ) ? $raw : array();
     $atts = array();
-    foreach ( array( 'layout', 'look', 'theme', 'collection', 'artist' ) as $key ) {
+    foreach ( array( 'layout', 'look', 'theme' ) as $key ) {
         if ( isset( $raw[ $key ] ) && is_scalar( $raw[ $key ] ) ) {
             $atts[ $key ] = sanitize_key( (string) $raw[ $key ] );
+        }
+    }
+    // Term slugs: sanitize_title() keeps the %-encoding of non-Latin slugs.
+    foreach ( array( 'collection', 'artist' ) as $key ) {
+        if ( isset( $raw[ $key ] ) && is_scalar( $raw[ $key ] ) ) {
+            $atts[ $key ] = sanitize_title( (string) $raw[ $key ] );
         }
     }
     if ( isset( $raw['accent'] ) && is_scalar( $raw['accent'] ) ) {

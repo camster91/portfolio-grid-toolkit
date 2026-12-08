@@ -11,6 +11,7 @@ function add_filter() {}
 function plugin_basename( $file ) { return basename( $file ); }
 function __( $text ) { return $text; }
 function sanitize_key( $value ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $value ) ); }
+function sanitize_title( $value ) { return preg_replace( '/[^a-z0-9%_\-]/', '', strtolower( (string) $value ) ); }
 function sanitize_text_field( $value ) { return trim( strip_tags( (string) $value ) ); }
 function sanitize_hex_color( $color ) { return preg_match( '/^#([A-Fa-f0-9]{3}){1,2}$/', (string) $color ) ? $color : null; }
 
@@ -49,6 +50,13 @@ if ( 'hide' !== ashbpg_preview_atts( array( 'filters' => '0' ) )['filters'] || '
 
 if ( 'collection' !== ( ashbpg_preview_atts( array( 'filter_by' => 'collection' ) )['filter_by'] ?? '' ) || 'tag' !== ( ashbpg_preview_atts( array( 'filter_by' => 'x<y' ) )['filter_by'] ?? '' ) ) {
     fwrite( STDERR, "Studio preview must pass filter_by as collection or tag.\n" );
+    exit( 1 );
+}
+
+// Non-Latin slugs are stored percent-encoded; they must survive cleaning.
+$slugs = ashbpg_preview_atts( array( 'collection' => '%d0%b2%d0%b8%d0%b4%d0%b5%d0%be', 'artist' => '%d0%b0%d0%bd%d0%bd%d0%b0' ) );
+if ( '%d0%b2%d0%b8%d0%b4%d0%b5%d0%be' !== ( $slugs['collection'] ?? '' ) || '%d0%b0%d0%bd%d0%bd%d0%b0' !== ( $slugs['artist'] ?? '' ) ) {
+    fwrite( STDERR, "Non-Latin Collection and Artist slugs must keep their %-encoding:\n" . var_export( $slugs, true ) . "\n" );
     exit( 1 );
 }
 

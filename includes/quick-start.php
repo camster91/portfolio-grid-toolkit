@@ -83,6 +83,7 @@ function ashbpg_portfolio_page_content( $design = '' ) {
         'theme'      => 'light',
         'accent'     => '',
         'collection' => '',
+        'artist'     => '',
         'heading'    => '',
     );
     $attributes = array();

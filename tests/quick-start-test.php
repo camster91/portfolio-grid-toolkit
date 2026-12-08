@@ -16,6 +16,7 @@ function add_filter() {}
 function plugin_basename( $file ) { return basename( $file ); }
 function __( $text ) { return $text; }
 function sanitize_key( $value ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $value ) ); }
+function sanitize_title( $value ) { return preg_replace( '/[^a-z0-9%_\-]/', '', strtolower( (string) $value ) ); }
 function sanitize_text_field( $value ) { return trim( strip_tags( (string) $value ) ); }
 function sanitize_hex_color( $color ) { return preg_match( '/^#([A-Fa-f0-9]{3}){1,2}$/', (string) $color ) ? $color : null; }
 function use_block_editor_for_post_type() { global $ashbpg_test_block_editor; return $ashbpg_test_block_editor; }
@@ -47,7 +48,7 @@ $design = json_encode(
         'accent'    => '#ff5a36',
         'columns'   => 4,
         'collection' => 'films',
-        'artist'    => '',
+        'artist'    => 'jane-doe',
         'limit'     => 12,
         'heading'   => 'Selected <b>work</b>',
         'filters'   => true,
@@ -67,6 +68,7 @@ $expected   = array(
     'accent'     => '#ff5a36',
     'columns'    => 4,
     'collection' => 'films',
+    'artist'     => 'jane-doe',
     'limit'      => 12,
     'heading'    => 'Selected work',
 );

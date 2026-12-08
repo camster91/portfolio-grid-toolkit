@@ -38,11 +38,23 @@
 			if (a.collection && !collections.some(function (term) { return term.slug === a.collection; })) {
 				collectionOptions.push({ value: a.collection, label: a.collection });
 			}
+			var artists = useSelect(function (select) {
+				return select('core').getEntityRecords('taxonomy', 'ashbpg_artist', { per_page: 100, hide_empty: false, context: 'view' }) || [];
+			}, []);
+			var artistOptions = [{ value: '', label: __('All artists', D) }].concat(
+				artists.map(function (term) {
+					return { value: term.slug, label: term.name };
+				})
+			);
+			if (a.artist && !artists.some(function (term) { return term.slug === a.artist; })) {
+				artistOptions.push({ value: a.artist, label: a.artist });
+			}
 
 			return el('div', useBlockProps(),
 				el(InspectorControls, null,
 					el(c.PanelBody, { title: __('Projects', D), initialOpen: true },
 						el(c.SelectControl, { label: __('Collection', D), value: a.collection, options: collectionOptions, onChange: set('collection') }),
+						el(c.SelectControl, { label: __('Artist', D), value: a.artist, options: artistOptions, onChange: set('artist') }),
 						el(c.RangeControl, { label: __('How many projects (0 = all)', D), value: a.limit, min: 0, max: 100, onChange: function (v) { props.setAttributes({ limit: Number(v) || 0 }); } }),
 						el(c.TextControl, { label: __('Heading (optional)', D), value: a.heading, onChange: set('heading') }),
 						el(c.ToggleControl, { label: __('Show filter buttons', D), checked: !!a.filters, onChange: set('filters') }),

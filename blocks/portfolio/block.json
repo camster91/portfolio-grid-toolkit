@@ -10,6 +10,7 @@
 	"textdomain": "ashbi-portfolio-grid",
 	"attributes": {
 		"collection": { "type": "string", "default": "" },
+		"artist": { "type": "string", "default": "" },
 		"layout": { "type": "string", "default": "grid" },
 		"columns": { "type": "number", "default": 3 },
 		"look": { "type": "string", "default": "minimal" },
