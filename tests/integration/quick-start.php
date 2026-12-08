@@ -161,13 +161,16 @@ wp_set_current_user( $admin );
 $result = ashbpg_qs_post( 'ashbpg_create_page', null );
 ashbpg_qs_check( 0 === strpos( $result, 'die:' ) && ! ashbpg_qs_live_pages(), "Create without a nonce is refused ({$result})." );
 
-$result = ashbpg_qs_post( 'ashbpg_create_page', 'ashbpg_create_page' );
+$result = ashbpg_qs_post( 'ashbpg_create_page', 'ashbpg_create_page', array( 'design' => wp_slash( wp_json_encode( array( 'look' => 'glass', 'layout' => 'list', 'heading' => 'Our "best" work' ) ) ) ) );
 $pages  = ashbpg_qs_live_pages();
 $page   = function_exists( 'ashbpg_portfolio_page_id' ) ? ashbpg_portfolio_page_id() : 0;
 ashbpg_qs_check( 0 === strpos( $result, 'redirect:' ) && false !== strpos( $result, 'page=ashbi-portfolio-grid' ), "Create returns to Grid Studio ({$result})." );
 ashbpg_qs_check( 1 === count( $pages ) && $page === (int) $pages[0], 'Create makes one page and remembers it.' );
 ashbpg_qs_check( $page && 'draft' === get_post_status( $page ), 'The new page is a draft.' );
 ashbpg_qs_check( $page && has_block( 'ashbpg/portfolio', $page ), 'The new page holds the Portfolio block.' );
+$blocks = $page ? parse_blocks( get_post( $page )->post_content ) : array();
+$attrs  = $blocks ? $blocks[0]['attrs'] : array();
+ashbpg_qs_check( 'glass' === ( $attrs['look'] ?? '' ) && 'list' === ( $attrs['layout'] ?? '' ) && 'Our "best" work' === ( $attrs['heading'] ?? '' ), 'The new page uses the design sent from Grid Studio: ' . wp_json_encode( $attrs ) );
 
 ashbpg_qs_post( 'ashbpg_create_page', 'ashbpg_create_page' );
 ashbpg_qs_check( 1 === count( ashbpg_qs_live_pages() ) && ashbpg_portfolio_page_id() === $page, 'Running create again reuses the page.' );

@@ -39,7 +39,12 @@ function ashbpg_enqueue_studio( $hook ) {
     wp_enqueue_style( 'ashbpg-ui', ASHBPG_URL . 'assets/ashbi-ui/front.css', array(), ASHBPG_VERSION );
     wp_enqueue_style( 'ashbpg-style', ASHBPG_URL . 'assets/css/style.css', array( 'ashbpg-ui' ), ASHBPG_VERSION );
     wp_enqueue_script( 'ashbpg-studio', ASHBPG_URL . 'assets/ashbi-ui/studio.js', array(), ASHBPG_VERSION, true );
-    wp_add_inline_script( 'ashbpg-studio', 'window.ashbpgStudio.init(document.getElementById("ashbpg-studio"),' . wp_json_encode( ashbpg_studio_config() ) . ');' );
+    // Every change also goes into the Create portfolio page form, so the new
+    // page gets the design on screen.
+    wp_add_inline_script(
+        'ashbpg-studio',
+        '(function(config){config.onChange=function(state){var field=document.getElementById("ashbpg-page-design");if(field){field.value=JSON.stringify(state);}};window.ashbpgStudio.init(document.getElementById("ashbpg-studio"),config);})(' . wp_json_encode( ashbpg_studio_config() ) . ');'
+    );
 }
 
 /**
