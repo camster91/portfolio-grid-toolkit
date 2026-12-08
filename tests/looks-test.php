@@ -90,6 +90,11 @@ if ( ! preg_match( '/linear-gradient\(to top,\s*rgb\(0 0 0 \/ ([\d.]+)\),\s*rgb\
     ashbpg_looks_fail( 'The bento shade must be at least 75% black at the bottom and 55% up to 60% of the caption.' );
 }
 
+// The filter bar is only hidden when filters are turned off.
+if ( preg_match( '/display:\s*none/', ashbpg_looks_rules( $css, '.ashbpg-filters' ) ) || ! preg_match( '/display:\s*none/', ashbpg_looks_rules( $css, '.ashbpg-container--filters-hidden .ashbpg-filters' ) ) ) {
+    ashbpg_looks_fail( 'Only .ashbpg-container--filters-hidden may hide the filter bar.' );
+}
+
 // Nothing smaller than 12px, also on phones.
 if ( preg_match_all( '/font-size:\s*(\d+(?:\.\d+)?)px/', $css, $sizes ) && min( array_map( 'floatval', $sizes[1] ) ) < 12 ) {
     ashbpg_looks_fail( 'Text must be at least 12px; found ' . min( $sizes[1] ) . 'px.' );

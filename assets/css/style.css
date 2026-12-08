@@ -7,7 +7,11 @@
     font-family: inherit;
 }
 
-.ashbpg-container--filters-hidden /* Read by screen readers, not shown. */
+.ashbpg-container--filters-hidden .ashbpg-filters {
+    display: none;
+}
+
+/* Read by screen readers, not shown. */
 .ashbpg-sr-only {
     border: 0;
     clip-path: inset(50%);
@@ -18,10 +22,6 @@
     position: absolute;
     white-space: nowrap;
     width: 1px;
-}
-
-.ashbpg-filters {
-    display: none;
 }
 
 .ashbpg-page-title {
