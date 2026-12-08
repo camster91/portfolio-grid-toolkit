@@ -155,6 +155,11 @@ function ashbpg_it_seed_legacy() {
     add_post_meta( $menu_item, '_menu_item_object', 'portfolio' );
     add_post_meta( $menu_item, '_menu_item_object_id', $projects[0] );
 
+    // A menu link to a `portfolio` archive: not a project, so it never moves.
+    $archive_item = wp_insert_post( array( 'post_type' => 'nav_menu_item', 'post_status' => 'publish', 'post_title' => 'Portfolio' ) );
+    add_post_meta( $archive_item, '_menu_item_type', 'post_type_archive' );
+    add_post_meta( $archive_item, '_menu_item_object', 'portfolio' );
+
     delete_option( 'ashbpg_db_version' );
     delete_option( 'ashbpg_migration_status' );
     wp_cache_flush();
@@ -164,6 +169,7 @@ function ashbpg_it_seed_legacy() {
         'post'       => $post,
         'page'       => $page,
         'menu_item'  => $menu_item,
+        'archive'    => $archive_item,
         'collection' => (int) $collection['term_id'],
         'child'      => (int) $child['term_id'],
         'artist'     => (int) $artist['term_id'],
@@ -205,8 +211,11 @@ function ashbpg_it_run_theme_site() {
 
     wp_set_current_user( $users['admin'] );
     $notice = ashbpg_it_notice();
-    ashbpg_it_assert( false !== strpos( $notice, 'Found 5 projects from an earlier version of Ashbi Portfolio Grid. Move them over?' ), "Notice text is wrong:\n{$notice}" );
-    ashbpg_it_assert( false !== stripos( $notice, 'another theme or plugin' ), 'The notice must warn that another theme or plugin owns portfolio.' );
+    ashbpg_it_assert( false !== strpos( $notice, 'This site has 5 posts of the type “portfolio”.' ), "Notice text is wrong:\n{$notice}" );
+    ashbpg_it_assert( false !== stripos( $notice, 'another theme or plugin registers' ), 'The notice must say that another theme or plugin owns portfolio.' );
+    ashbpg_it_assert( false === strpos( $notice, 'value="ashbpg_migrate"' ), "The notice must not offer to move another theme's posts:\n{$notice}" );
+    $result = ashbpg_it_admin_post( 'ashbpg_migrate', 'ashbpg_migrate' );
+    ashbpg_it_assert( 0 === strpos( $result, 'redirect:' ) && $before === ashbpg_it_snapshot() && 'pending' === get_option( 'ashbpg_migration_status' ), "A Move click must not take another theme's posts." );
     wp_set_current_user( $users['editor'] );
     ashbpg_it_assert( '' === ashbpg_it_notice(), 'Editors must not see the notice.' );
 
@@ -221,7 +230,7 @@ function ashbpg_it_run_theme_site() {
     ashbpg_it_assert( '' === ashbpg_it_notice(), 'The notice must not come back after dismissing.' );
     wp_set_current_user( 0 );
 
-    foreach ( array_merge( $seed['projects'], array( $seed['post'], $seed['page'], $seed['menu_item'] ) ) as $id ) {
+    foreach ( array_merge( $seed['projects'], array( $seed['post'], $seed['page'], $seed['menu_item'], $seed['archive'] ) ) as $id ) {
         wp_delete_post( $id, true );
     }
     foreach ( array( $seed['child'], $seed['collection'] ) as $term_id ) {
@@ -320,6 +329,7 @@ function ashbpg_it_run_site() {
     ashbpg_it_assert( 'Not a project' === get_post_meta( $seed['post'], 'client', true ) && '' === get_post_meta( $seed['post'], 'ashbpg_client', true ), 'A blog post\'s meta was changed.' );
     ashbpg_it_assert( '[pgtk_work collection="campaigns"]' === get_post( $seed['page'] )->post_content, 'Page content was changed.' );
     ashbpg_it_assert( 'ashbpg_project' === get_post_meta( $seed['menu_item'], '_menu_item_object', true ), 'Menu item was not pointed at the new post type.' );
+    ashbpg_it_assert( 'portfolio' === get_post_meta( $seed['archive'], '_menu_item_object', true ), 'A portfolio archive menu link must be left alone.' );
 
     // Running again changes nothing.
     $before = ashbpg_it_snapshot();
@@ -345,7 +355,7 @@ function ashbpg_it_run_site() {
     ashbpg_it_assert( ! is_post_type_viewable( 'ashbpg_project' ), 'Projects became viewable.' );
 
     // Clean up so the next site starts empty.
-    foreach ( array_merge( $seed['projects'], array( $seed['post'], $seed['page'], $seed['menu_item'] ) ) as $id ) {
+    foreach ( array_merge( $seed['projects'], array( $seed['post'], $seed['page'], $seed['menu_item'], $seed['archive'] ) ) as $id ) {
         wp_delete_post( $id, true );
     }
     foreach ( array( $seed['child'], $seed['collection'] ) as $term_id ) {

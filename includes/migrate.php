@@ -12,13 +12,15 @@
  * - A site with no `portfolio` posts and no Collection or Artist terms (every
  *   new install) is marked current on activation or its first load.
  * - A site with such data shows administrators a notice on the dashboard and
- *   the Projects screens: "Move them over?" or "Not mine". It warns when
- *   another theme or plugin registers `portfolio` right now.
+ *   the Projects screens. It never claims the data is this plugin's. When
+ *   another theme or plugin registers `portfolio` right now, the data is
+ *   that theme's: only "Not mine" is offered and Move is refused. Otherwise
+ *   it offers "Move them over" (after a backup) or "Not mine".
  * - "Move them over" (nonce- and capability-checked) renames the data in
  *   place, in batches: each project row's post_type, with its own meta keys
  *   (and their ACF `_key` references) renamed first; the taxonomy column of
  *   the term rows, so term IDs, slugs, hierarchy and assignments stay; and
- *   menu items that point at a project. It runs in that admin request, then
+ *   menu items that point at one project (not archive links). It runs in that admin request, then
  *   continues in WP-Cron or from the notice's Continue button.
  * - "Not mine" marks the site current and touches nothing.
  *
@@ -227,12 +229,26 @@ function ashbpg_migration_redirect_back() {
     exit;
 }
 
+/**
+ * Whether another theme or plugin registers the 1.x names right now. If it
+ * does, the data is that theme's or plugin's, and this plugin won't move it.
+ *
+ * @return bool
+ */
+function ashbpg_legacy_names_in_use() {
+    return post_type_exists( 'portfolio' ) || taxonomy_exists( 'portfolio_collection' ) || taxonomy_exists( 'portfolio_artist' );
+}
+
 add_action( 'admin_post_ashbpg_migrate', 'ashbpg_handle_migration_start' );
 /**
  * "Move them over" (and "Continue"): start or continue the move.
  */
 function ashbpg_handle_migration_start() {
     ashbpg_migration_check_request( 'ashbpg_migrate' );
+    if ( ashbpg_legacy_names_in_use() && 'running' !== get_option( 'ashbpg_migration_status' ) ) {
+        // Someone else owns `portfolio` now: never start moving its posts.
+        ashbpg_migration_redirect_back();
+    }
     if ( ! ashbpg_data_is_current() && in_array( get_option( 'ashbpg_migration_status' ), array( 'pending', 'running' ), true ) ) {
         update_option( 'ashbpg_migration_status', 'running' );
         ashbpg_migration_run();
@@ -302,33 +318,33 @@ function ashbpg_migration_notice() {
                 if ( $counts['projects'] ) {
                     echo esc_html(
                         sprintf(
-                            /* translators: %s: number of projects found. */
-                            _n( 'Found %s project from an earlier version of Ashbi Portfolio Grid. Move it over?', 'Found %s projects from an earlier version of Ashbi Portfolio Grid. Move them over?', $counts['projects'], 'ashbi-portfolio-grid' ),
+                            /* translators: %s: number of posts found. */
+                            _n( 'This site has %s post of the type “portfolio”.', 'This site has %s posts of the type “portfolio”.', $counts['projects'], 'ashbi-portfolio-grid' ),
                             number_format_i18n( $counts['projects'] )
                         )
                     );
                 } else {
-                    esc_html_e( 'Found Collections or Artists from an earlier version of Ashbi Portfolio Grid. Move them over?', 'ashbi-portfolio-grid' );
+                    esc_html_e( 'This site has “portfolio_collection” or “portfolio_artist” terms.', 'ashbi-portfolio-grid' );
                 }
                 ?>
             </strong></p>
-            <p><?php esc_html_e( 'Earlier versions stored projects as “portfolio” posts with “portfolio_collection” and “portfolio_artist” terms. Moving gives them the plugin’s own names so they show in your grids again. Content, order and IDs stay the same.', 'ashbi-portfolio-grid' ); ?></p>
-            <?php if ( post_type_exists( 'portfolio' ) || taxonomy_exists( 'portfolio_collection' ) || taxonomy_exists( 'portfolio_artist' ) ) : ?>
-                <p><strong><?php esc_html_e( 'Warning:', 'ashbi-portfolio-grid' ); ?></strong>
-                <?php esc_html_e( 'another theme or plugin on this site registers the “portfolio” post type (or its Collections or Artists) right now. If these posts belong to it, moving them takes them away from it and it will stop showing them. If they are not from this plugin, choose “Not mine”.', 'ashbi-portfolio-grid' ); ?></p>
-            <?php endif; ?>
-            <div class="ashbpg-migration-actions" style="display:flex;gap:8px;margin:0 0 10px">
+            <p><?php esc_html_e( 'Ashbi Portfolio Grid 1.1.0 and earlier stored projects this way, but many themes and plugins use the same name.', 'ashbi-portfolio-grid' ); ?></p>
+            <?php if ( ashbpg_legacy_names_in_use() ) : ?>
+                <p><?php esc_html_e( 'Another theme or plugin registers the “portfolio” post type (or its Collections or Artists) right now, so they belong to it and there is nothing to move.', 'ashbi-portfolio-grid' ); ?></p>
+            <?php else : ?>
+                <p><?php esc_html_e( 'Only move them if they came from Ashbi Portfolio Grid. Moving gives them the plugin’s own names so they show in your grids again; content, order and IDs stay the same.', 'ashbi-portfolio-grid' ); ?>
+                <strong><?php esc_html_e( 'Back up your database first: the move can’t be undone from here.', 'ashbi-portfolio-grid' ); ?></strong></p>
                 <form method="post" action="<?php echo esc_url( $action_url ); ?>">
                     <input type="hidden" name="action" value="ashbpg_migrate">
                     <?php wp_nonce_field( 'ashbpg_migrate' ); ?>
-                    <button type="submit" class="button button-primary"><?php esc_html_e( 'Move them over', 'ashbi-portfolio-grid' ); ?></button>
+                    <p><button type="submit" class="button button-primary"><?php esc_html_e( 'Move them over', 'ashbi-portfolio-grid' ); ?></button></p>
                 </form>
-                <form method="post" action="<?php echo esc_url( $action_url ); ?>">
-                    <input type="hidden" name="action" value="ashbpg_migrate_dismiss">
-                    <?php wp_nonce_field( 'ashbpg_migrate_dismiss' ); ?>
-                    <button type="submit" class="button"><?php esc_html_e( 'Not mine — dismiss', 'ashbi-portfolio-grid' ); ?></button>
-                </form>
-            </div>
+            <?php endif; ?>
+            <form method="post" action="<?php echo esc_url( $action_url ); ?>">
+                <input type="hidden" name="action" value="ashbpg_migrate_dismiss">
+                <?php wp_nonce_field( 'ashbpg_migrate_dismiss' ); ?>
+                <p><button type="submit" class="button"><?php esc_html_e( 'Not mine — dismiss', 'ashbi-portfolio-grid' ); ?></button></p>
+            </form>
         <?php endif; ?>
     </div>
     <?php
@@ -396,10 +412,11 @@ function ashbpg_migrate_legacy_names( $batch_size ) {
         return false;
     }
 
-    // Menu items that link to a project follow it to the new post type.
+    // Menu items that link to one project follow it to the new post type.
+    // Links to a `portfolio` archive are not projects and stay as they are.
     foreach ( $map['post_types'] as $old_type => $new_type ) {
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One-time data migration.
-        $wpdb->update( $wpdb->postmeta, array( 'meta_value' => $new_type ), array( 'meta_key' => '_menu_item_object', 'meta_value' => $old_type ) );
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time data migration; no API renames a menu item's object type.
+        $wpdb->query( $wpdb->prepare( "UPDATE %i SET meta_value = %s WHERE meta_key = '_menu_item_object' AND meta_value = %s AND post_id IN ( SELECT post_id FROM ( SELECT post_id FROM %i WHERE meta_key = '_menu_item_type' AND meta_value = 'post_type' ) AS ashbpg_menu_items )", $wpdb->postmeta, $new_type, $old_type, $wpdb->postmeta ) );
     }
 
     return true;
