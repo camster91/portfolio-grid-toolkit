@@ -25,10 +25,36 @@ function ashbpg_register_shortcodes() {
 }
 
 /**
+ * Pick black or white text for the accent colour, whichever has more contrast.
+ *
+ * With pure black and white one of them always reaches at least 4.58:1.
+ *
+ * @param string $hex A clean #rgb or #rrggbb colour.
+ * @return string '#000000' or '#ffffff'.
+ */
+function ashbpg_accent_ink( $hex ) {
+    $hex = ltrim( (string) $hex, '#' );
+    if ( 3 === strlen( $hex ) ) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    if ( 6 !== strlen( $hex ) || ! ctype_xdigit( $hex ) ) {
+        return '#ffffff';
+    }
+    $lum = 0;
+    foreach ( array( 0.2126, 0.7152, 0.0722 ) as $i => $weight ) {
+        $c    = hexdec( substr( $hex, $i * 2, 2 ) ) / 255;
+        $c    = $c <= 0.04045 ? $c / 12.92 : ( ( $c + 0.055 ) / 1.055 ) ** 2.4;
+        $lum += $weight * $c;
+    }
+    // White contrast (1.05 / (L + .05)) beats black ((L + .05) / .05) below L ≈ 0.179.
+    return ( 1.05 / ( $lum + 0.05 ) ) >= ( ( $lum + 0.05 ) / 0.05 ) ? '#ffffff' : '#000000';
+}
+
+/**
  * Shared look settings, cleaned for output.
  *
  * @param array $atts Raw shortcode attributes.
- * @return array{layout:string,columns:int,look:string,theme:string,accent:string,class:string}
+ * @return array{layout:string,columns:int,look:string,theme:string,accent:string,accent_ink:string,class:string}
  */
 function ashbpg_style_settings( $atts ) {
     $layout = sanitize_key( (string) ( $atts['layout'] ?? 'grid' ) );
@@ -37,12 +63,15 @@ function ashbpg_style_settings( $atts ) {
     $accent = sanitize_hex_color( (string) ( $atts['accent'] ?? '' ) );
     $class  = implode( ' ', array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', (string) ( $atts['class'] ?? '' ) ) ) ) );
 
+    $accent = $accent ? $accent : '#2457ff';
+
     return array(
         'layout'  => in_array( $layout, array( 'grid', 'bento', 'list' ), true ) ? $layout : 'grid',
         'columns' => max( 1, min( 6, (int) ( $atts['columns'] ?? 3 ) ) ),
         'look'  => in_array( $look, array( 'minimal', 'editorial', 'bold', 'glass' ), true ) ? $look : 'minimal',
         'theme'   => in_array( $theme, array( 'light', 'dark', 'auto' ), true ) ? $theme : 'light',
-        'accent'  => $accent ? $accent : '#2457ff',
+        'accent'  => $accent,
+        'accent_ink' => ashbpg_accent_ink( $accent ),
         'class'   => $class,
     );
 }
@@ -191,6 +220,8 @@ function ashbpg_work_shortcode( $atts ) {
             $agency        = get_post_meta( $post_id, 'ashbpg_subtitle', true );
             $main_video    = esc_url_raw( trim( (string) get_post_meta( $post_id, 'ashbpg_video_link', true ) ) );
             $thumbnail     = get_the_post_thumbnail_url( $post_id, 'ashbpg-thumb' );
+            // A project without a video shows this larger image in the pop-up.
+            $image         = $main_video ? '' : get_the_post_thumbnail_url( $post_id, 'large' );
 
             // Thumbnail: fall back to the legacy ACF image field (moved to
             // `ashbpg_legacy_image` on upgrade) when no featured image is set.
@@ -198,6 +229,7 @@ function ashbpg_work_shortcode( $atts ) {
                 $image_id = get_post_meta( $post_id, 'ashbpg_legacy_image', true );
                 if ( $image_id ) {
                     $thumbnail = wp_get_attachment_image_url( (int) $image_id, 'ashbpg-thumb' );
+                    $image     = $main_video ? '' : wp_get_attachment_image_url( (int) $image_id, 'large' );
                 }
             }
 
@@ -217,6 +249,7 @@ function ashbpg_work_shortcode( $atts ) {
                 'agency'         => is_scalar( $agency ) ? (string) $agency : '',
                 'main_video'     => $main_video,
                 'thumbnail'      => $thumbnail ? esc_url( $thumbnail ) : '',
+                'image'          => $image ? esc_url( $image ) : '',
                 'caption_lines'  => ashbpg_get_caption_lines( $post_id ),
                 'grid_subtitle'  => 'artist' === $variant ? ashbpg_get_artist_grid_subtitle( $post_id ) : '',
                 'tag_ids'        => $tag_ids,
@@ -252,7 +285,7 @@ function ashbpg_work_shortcode( $atts ) {
         data-ashbpg-instance="<?php echo esc_attr( $instance_id ); ?>"
         data-ashbpg-look="<?php echo esc_attr( $style['look'] ); ?>"
         data-ashbpg-theme="<?php echo esc_attr( $style['theme'] ); ?>"
-        style="<?php echo esc_attr( '--ashbpg-accent:' . $style['accent'] . ';--ashbpg-cols:' . $style['columns'] ); ?>"
+        style="<?php echo esc_attr( '--ashbpg-accent:' . $style['accent'] . ';--ashbpg-accent-ink:' . $style['accent_ink'] . ';--ashbpg-cols:' . $style['columns'] ); ?>"
         aria-label="<?php esc_attr_e( 'Portfolio projects', 'ashbi-portfolio-grid' ); ?>"
     >
         <?php if ( $heading ) : ?>
@@ -275,8 +308,11 @@ function ashbpg_work_shortcode( $atts ) {
             <?php if ( ! empty( $items ) ) : ?>
                 <?php foreach ( $items as $item ) :
                     $caption       = implode( "\n", $item['caption_lines'] );
-                    /* translators: %s: project title. */
-                    $aria_label    = sprintf( __( 'View %s project video', 'ashbi-portfolio-grid' ), $item['title'] );
+                    $aria_label    = $item['main_video']
+                        /* translators: %s: project title. */
+                        ? sprintf( __( 'View %s project video', 'ashbi-portfolio-grid' ), $item['title'] )
+                        /* translators: %s: project title. */
+                        : sprintf( __( 'View %s project', 'ashbi-portfolio-grid' ), $item['title'] );
                     /* translators: %s: project title. */
                     $video_label   = sprintf( __( '%s project video', 'ashbi-portfolio-grid' ), $item['title'] );
                     ?>
@@ -285,12 +321,14 @@ function ashbpg_work_shortcode( $atts ) {
                         type="button"
                         data-tags="<?php echo esc_attr( implode( ' ', $item['tag_ids'] ) ); ?>"
                         data-video="<?php echo esc_url( $item['main_video'] ); ?>"
+                        <?php if ( $item['image'] ) : ?>
+                            data-image="<?php echo esc_url( $item['image'] ); ?>"
+                        <?php endif; ?>
                         data-caption="<?php echo esc_attr( $caption ); ?>"
                         data-title="<?php echo esc_attr( $item['title'] ); ?>"
                         data-video-label="<?php echo esc_attr( $video_label ); ?>"
                         data-modal="<?php echo esc_attr( $modal_id ); ?>"
                         aria-label="<?php echo esc_attr( $aria_label ); ?>"
-                        <?php disabled( ! $item['main_video'] ); ?>
                     >
                         <span class="ashbpg-item-inner">
                             <span class="ashbpg-media">
@@ -317,7 +355,7 @@ function ashbpg_work_shortcode( $atts ) {
         <dialog class="ashbpg-modal" id="<?php echo esc_attr( $modal_id ); ?>" data-default-title="<?php esc_attr_e( 'Portfolio project', 'ashbi-portfolio-grid' ); ?>" aria-labelledby="<?php echo esc_attr( $modal_title_id ); ?>" aria-describedby="<?php echo esc_attr( $modal_caption_id ); ?>">
             <div class="ashbpg-modal-overlay" data-ashbpg-dismiss="true"></div>
             <div class="ashbpg-modal-content">
-                <button class="ashbpg-modal-close" type="button" aria-label="<?php esc_attr_e( 'Close project video', 'ashbi-portfolio-grid' ); ?>">
+                <button class="ashbpg-modal-close" type="button" aria-label="<?php esc_attr_e( 'Close project', 'ashbi-portfolio-grid' ); ?>">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>

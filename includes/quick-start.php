@@ -35,16 +35,80 @@ function ashbpg_portfolio_page_is_unpublished( $id ) {
 }
 
 /**
- * Content for a new portfolio page: the block, or the shortcode when pages
- * are edited with the classic editor.
+ * The Grid Studio design sent with "Create portfolio page", cleaned like the
+ * Studio preview. Only known settings pass.
  *
+ * @param string $design JSON from the Studio, or empty.
+ * @return array<string,string> Shortcode attributes; empty without a design.
+ */
+function ashbpg_page_design_atts( $design ) {
+    $raw = is_string( $design ) && '' !== $design ? json_decode( $design, true ) : null;
+    if ( ! is_array( $raw ) || ! function_exists( 'ashbpg_preview_atts' ) ) {
+        return array();
+    }
+    return array_filter(
+        ashbpg_preview_atts( $raw ),
+        function ( $value ) {
+            return '' !== $value;
+        }
+    );
+}
+
+/**
+ * Content for a new portfolio page: the block, or the shortcode when pages
+ * are edited with the classic editor, with the design picked in Grid Studio.
+ *
+ * @param string $design JSON settings from Grid Studio, or empty for defaults.
  * @return string
  */
-function ashbpg_portfolio_page_content() {
+function ashbpg_portfolio_page_content( $design = '' ) {
+    $atts = ashbpg_page_design_atts( $design );
+
     if ( function_exists( 'use_block_editor_for_post_type' ) && ! use_block_editor_for_post_type( 'page' ) ) {
-        return '[ashbi_portfolio filters="show" filter_by="collection"]';
+        if ( ! $atts ) {
+            return '[ashbi_portfolio filters="show" filter_by="collection"]';
+        }
+        $atts  += array( 'filter_by' => 'tag' );
+        $pairs = array();
+        foreach ( $atts as $key => $value ) {
+            $pairs[] = $key . '="' . esc_attr( str_replace( array( '[', ']', '"' ), '', $value ) ) . '"';
+        }
+        return '[ashbi_portfolio ' . implode( ' ', $pairs ) . ']';
     }
-    return '<!-- wp:ashbpg/portfolio /-->';
+
+    // Block attributes that differ from the block's defaults (block.json).
+    $defaults   = array(
+        'layout'     => 'grid',
+        'look'       => 'minimal',
+        'theme'      => 'light',
+        'accent'     => '',
+        'collection' => '',
+        'artist'     => '',
+        'heading'    => '',
+    );
+    $attributes = array();
+    foreach ( $defaults as $key => $default ) {
+        if ( isset( $atts[ $key ] ) && $default !== $atts[ $key ] ) {
+            $attributes[ $key ] = $atts[ $key ];
+        }
+    }
+    if ( isset( $atts['columns'] ) && 3 !== (int) $atts['columns'] ) {
+        $attributes['columns'] = (int) $atts['columns'];
+    }
+    if ( isset( $atts['limit'] ) ) {
+        $attributes['limit'] = (int) $atts['limit'];
+    }
+    if ( $atts && 'hide' === ( $atts['filters'] ?? 'show' ) ) {
+        $attributes['filters'] = false;
+    }
+    if ( $atts && 'collection' !== ( $atts['filter_by'] ?? 'tag' ) ) {
+        $attributes['filterBy'] = 'tag';
+    }
+
+    if ( ! $attributes ) {
+        return '<!-- wp:ashbpg/portfolio /-->';
+    }
+    return '<!-- wp:ashbpg/portfolio ' . serialize_block_attributes( $attributes ) . ' /-->';
 }
 
 /**
@@ -65,6 +129,9 @@ function ashbpg_handle_create_page() {
     }
     check_admin_referer( 'ashbpg_create_page' );
 
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON; every setting is cleaned in ashbpg_page_design_atts().
+    $design = isset( $_POST['design'] ) && is_string( $_POST['design'] ) ? wp_unslash( $_POST['design'] ) : '';
+
     $result = 'created';
     if ( ! ashbpg_portfolio_page_id() ) {
         $id = wp_insert_post(
@@ -72,7 +139,9 @@ function ashbpg_handle_create_page() {
                 'post_type'    => 'page',
                 'post_status'  => 'draft',
                 'post_title'   => __( 'Portfolio', 'ashbi-portfolio-grid' ),
-                'post_content' => ashbpg_portfolio_page_content(),
+                // wp_insert_post() unslashes, which would strip the \u0022
+                // escapes from block attributes such as a quoted heading.
+                'post_content' => wp_slash( ashbpg_portfolio_page_content( $design ) ),
             ),
             true
         );
@@ -134,9 +203,10 @@ function ashbpg_render_page_panel() {
 
         <?php if ( ! $id ) : ?>
             <h2><?php esc_html_e( 'Portfolio page', 'ashbi-portfolio-grid' ); ?></h2>
-            <p><?php esc_html_e( 'Make a draft page with your grid on it. You can change its design in the page editor.', 'ashbi-portfolio-grid' ); ?></p>
+            <p><?php esc_html_e( 'Make a draft page with your grid on it, in the design you pick below. You can change it later in the page editor.', 'ashbi-portfolio-grid' ); ?></p>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <input type="hidden" name="action" value="ashbpg_create_page">
+                <input type="hidden" name="design" id="ashbpg-page-design" value="">
                 <?php wp_nonce_field( 'ashbpg_create_page' ); ?>
                 <button type="submit" class="button button-primary"><?php esc_html_e( 'Create portfolio page', 'ashbi-portfolio-grid' ); ?></button>
             </form>

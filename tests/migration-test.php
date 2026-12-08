@@ -232,6 +232,22 @@ class Ashbpg_Test_WPDB {
             }
             return $count;
         }
+        if ( preg_match( "/^UPDATE `wp_postmeta` SET meta_value = '([^']*)' WHERE meta_key = '_menu_item_object' AND meta_value = '([^']*)' AND post_id IN \\( SELECT post_id FROM \\( SELECT post_id FROM `wp_postmeta` WHERE meta_key = '_menu_item_type' AND meta_value = 'post_type' \\) AS ashbpg_menu_items \\)$/", $sql, $m ) ) {
+            $items = array();
+            foreach ( $this->tables['wp_postmeta'] as $row ) {
+                if ( '_menu_item_type' === $row['meta_key'] && 'post_type' === $row['meta_value'] ) {
+                    $items[] = $row['post_id'];
+                }
+            }
+            $count = 0;
+            foreach ( $this->tables['wp_postmeta'] as $meta_id => $row ) {
+                if ( '_menu_item_object' === $row['meta_key'] && $row['meta_value'] === $m[2] && in_array( $row['post_id'], $items, true ) ) {
+                    $this->tables['wp_postmeta'][ $meta_id ]['meta_value'] = $m[1];
+                    $count++;
+                }
+            }
+            return $count;
+        }
         throw new LogicException( "Unexpected query: {$sql}" );
     }
 
@@ -333,7 +349,11 @@ function ashbpg_test_seed_legacy_site( $project_count ) {
     $wpdb->tables['wp_postmeta'][ $meta_id++ ] = array( 'post_id' => 9001, 'meta_key' => '_client', 'meta_value' => 'field_other' );
     $wpdb->tables['wp_postmeta'][ $meta_id++ ] = array( 'post_id' => 9001, 'meta_key' => 'subtitle', 'meta_value' => 'Blog subtitle' );
     $wpdb->tables['wp_postmeta'][ $meta_id++ ] = array( 'post_id' => 9003, 'meta_key' => '_menu_item_object', 'meta_value' => 'portfolio' );
-    $wpdb->tables['wp_postmeta'][ $meta_id++ ] = array( 'post_id' => 9003, 'meta_key' => '_menu_item_object', 'meta_value' => 'page' );
+    $wpdb->tables['wp_postmeta'][ $meta_id++ ] = array( 'post_id' => 9003, 'meta_key' => '_menu_item_type', 'meta_value' => 'post_type' );
+    // A menu link to the theme's portfolio archive: not a project, so it stays.
+    $wpdb->tables['wp_posts'][9004] = array( 'ID' => 9004, 'post_type' => 'nav_menu_item', 'post_status' => 'publish', 'menu_order' => 2, 'post_title' => 'Portfolio' );
+    $wpdb->tables['wp_postmeta'][ $meta_id++ ] = array( 'post_id' => 9004, 'meta_key' => '_menu_item_type', 'meta_value' => 'post_type_archive' );
+    $wpdb->tables['wp_postmeta'][ $meta_id++ ] = array( 'post_id' => 9004, 'meta_key' => '_menu_item_object', 'meta_value' => 'portfolio' );
 
     $wpdb->tables['wp_term_taxonomy'] = array(
         1 => array( 'term_taxonomy_id' => 1, 'term_id' => 10, 'taxonomy' => 'portfolio_collection', 'parent' => 0, 'count' => 3 ),
@@ -491,17 +511,24 @@ if ( array() !== $ashbpg_test_cron ) {
     ashbpg_test_fail( 'Nothing may be scheduled before an administrator chooses to move projects.' );
 }
 
-// 3. The notice: administrators only, on the dashboard and Projects screens,
-//    with the count, a warning when someone else registers `portfolio`, and
-//    nonce-protected "Move" and "Not mine" buttons.
+// 3. The notice: administrators only, on the dashboard and Projects screens.
+//    It never claims the posts are this plugin's: `portfolio` is a generic
+//    name. When another theme or plugin registers `portfolio` right now, the
+//    posts are that theme's, so only "Not mine" is offered.
 $notice = ashbpg_test_notice( 'dashboard' );
-foreach ( array( 'Found 12 projects from an earlier version of Ashbi Portfolio Grid. Move them over?', 'admin-post.php', 'name="action" value="ashbpg_migrate"', 'name="action" value="ashbpg_migrate_dismiss"', 'value="nonce:ashbpg_migrate"', 'value="nonce:ashbpg_migrate_dismiss"', 'Not mine' ) as $needle ) {
+foreach ( array( 'This site has 12 posts of the type “portfolio”', 'many themes and plugins use the same name', 'admin-post.php', 'name="action" value="ashbpg_migrate_dismiss"', 'value="nonce:ashbpg_migrate_dismiss"', 'Not mine' ) as $needle ) {
     if ( false === strpos( $notice, $needle ) ) {
         ashbpg_test_fail( "Migration notice is missing {$needle}:\n{$notice}" );
     }
 }
+if ( false !== strpos( $notice, 'from an earlier version of Ashbi Portfolio Grid. Move' ) ) {
+    ashbpg_test_fail( "The notice must not claim generic portfolio posts are this plugin's:\n{$notice}" );
+}
 if ( false === stripos( $notice, 'another theme or plugin' ) || false === strpos( $notice, 'portfolio' ) ) {
-    ashbpg_test_fail( "The notice must warn that another theme or plugin registers portfolio:\n{$notice}" );
+    ashbpg_test_fail( "The notice must say that another theme or plugin registers portfolio:\n{$notice}" );
+}
+if ( false !== strpos( $notice, 'name="action" value="ashbpg_migrate"' ) ) {
+    ashbpg_test_fail( "When another theme or plugin owns portfolio, the notice must not offer to move its posts:\n{$notice}" );
 }
 if ( '' === ashbpg_test_notice( 'edit-ashbpg_project', 'ashbpg_project' ) ) {
     ashbpg_test_fail( 'The notice must show on the Projects screens.' );
@@ -515,8 +542,26 @@ if ( '' !== ashbpg_test_notice( 'dashboard' ) ) {
 }
 $ashbpg_test_caps = array( 'manage_options' => true );
 $ashbpg_test_post_types = array();
-if ( false !== stripos( ashbpg_test_notice( 'dashboard' ), 'another theme or plugin' ) ) {
+$notice = ashbpg_test_notice( 'dashboard' );
+if ( false !== stripos( $notice, 'another theme or plugin registers' ) ) {
     ashbpg_test_fail( 'The ownership warning is only for sites where someone else registers portfolio.' );
+}
+foreach ( array( 'Only move them if they came from Ashbi Portfolio Grid', 'Back up your database first', 'name="action" value="ashbpg_migrate"', 'value="nonce:ashbpg_migrate"', 'Not mine' ) as $needle ) {
+    if ( false === strpos( $notice, $needle ) ) {
+        ashbpg_test_fail( "With no other owner, the notice must offer the move with a backup warning; missing {$needle}:\n{$notice}" );
+    }
+}
+if ( false !== strpos( $notice, 'style=' ) ) {
+    ashbpg_test_fail( 'The notice must not use inline styles.' );
+}
+
+// 3b. A Move click while another theme or plugin registers `portfolio` (a
+//     stale page, or a hand-made request) moves nothing.
+$ashbpg_test_post_types = array( 'portfolio' );
+$before_click = $wpdb->tables;
+ashbpg_test_admin_post( 'ashbpg_migrate', 'ashbpg_migrate' );
+if ( $before_click !== $wpdb->tables || 'pending' !== get_option( 'ashbpg_migration_status' ) ) {
+    ashbpg_test_fail( "Move must refuse while another theme or plugin registers portfolio." );
 }
 
 // 4. Rejected clicks change nothing: bad nonce, no nonce, or not an admin.
@@ -657,8 +702,11 @@ if ( array( 'field_5f1a00000001' ) !== ( $meta_7['_ashbpg_legacy_image'] ?? null
 if ( $untouched_before !== array( $wpdb->tables['wp_posts'][9001], $wpdb->tables['wp_posts'][9002], ashbpg_test_meta_of( 9001 ) ) ) {
     ashbpg_test_fail( 'Posts, pages and their meta that are not projects must be left alone.' );
 }
-if ( array( '_menu_item_object' => array( 'ashbpg_project', 'page' ) ) !== ashbpg_test_meta_of( 9003 ) ) {
+if ( array( '_menu_item_object' => array( 'ashbpg_project' ), '_menu_item_type' => array( 'post_type' ) ) !== ashbpg_test_meta_of( 9003 ) ) {
     ashbpg_test_fail( 'Menu items that point to a project must follow it to the new post type:' . var_export( ashbpg_test_meta_of( 9003 ), true ) );
+}
+if ( array( '_menu_item_object' => array( 'portfolio' ), '_menu_item_type' => array( 'post_type_archive' ) ) !== ashbpg_test_meta_of( 9004 ) ) {
+    ashbpg_test_fail( 'A menu link to a portfolio archive is not a project and must be left alone:' . var_export( ashbpg_test_meta_of( 9004 ), true ) );
 }
 
 // 9. Terms keep their IDs, names, hierarchy and counts; only the taxonomy changes.

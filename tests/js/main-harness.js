@@ -100,7 +100,14 @@ function buildPage() {
         second: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '9', 'data-title': 'Second film', 'data-video': 'https://vimeo.com/123456' })),
         untagged: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Untagged film', 'data-video': 'https://example.test/clip.mp4' })),
         // A tag ID that only matches as a substring ("17" contains "7").
-        lookalike: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '17 78', 'data-title': 'Lookalike film', 'data-video': 'https://vimeo.com/1' }))
+        lookalike: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '17 78', 'data-title': 'Lookalike film', 'data-video': 'https://vimeo.com/1' })),
+        // A project with only an image: it opens too, showing the image and credits.
+        still: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Still life', 'data-image': 'https://example.test/still-large.jpg', 'data-caption': 'Client: Gallery' })),
+        // No video and no image: the pop-up still shows the title and credits.
+        creditsOnly: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Credits only', 'data-caption': 'Director: Someone' })),
+        unlisted: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Unlisted', 'data-video': 'https://vimeo.com/123456/abcdef1234' })),
+        unlistedPlayer: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'Unlisted player', 'data-video': 'https://player.vimeo.com/video/654321?h=0a1b2c3d' })),
+        nocookie: grid.appendChild(new FakeElement('button', { class: 'ashbpg-item', 'data-tags': '', 'data-title': 'No cookie', 'data-video': 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' }))
     };
     const modal = container.appendChild(new FakeElement('dialog', { class: 'ashbpg-modal', 'data-default-title': 'Portfolio project' }));
     modal.showModal = function () { this.open = true; };
@@ -111,7 +118,8 @@ function buildPage() {
     content.appendChild(new FakeElement('h2', { class: 'ashbpg-modal-title' }));
     const video = content.appendChild(new FakeElement('div', { class: 'ashbpg-video-container' }));
     const caption = content.appendChild(new FakeElement('div', { class: 'ashbpg-modal-caption' }));
-    return { container, filters, items, modal, video, caption };
+    const title = content.querySelector('.ashbpg-modal-title');
+    return { container, filters, items, modal, video, caption, title };
 }
 
 function run(reducedMotion) {
@@ -157,7 +165,7 @@ check(JSON.stringify(visible(page.items)) === JSON.stringify(['first']), 'Filter
 page.filters['9'].click();
 check(JSON.stringify(visible(page.items)) === JSON.stringify(['second']), 'Filtering by tag 9 should show only the second item, showed: ' + visible(page.items));
 page.filters.all.click();
-check(visible(page.items).length === 4, 'The "All" filter should show every item.');
+check(visible(page.items).length === Object.keys(page.items).length, 'The "All" filter should show every item.');
 
 // --- Selected filter uses the prefixed class. ---
 page.filters['9'].click();
@@ -185,6 +193,25 @@ let vimeo = openAndGet(page, 'second');
 check(vimeo && /autoplay=1/.test(vimeo.src) && /dnt=1/.test(vimeo.src), 'Vimeo should autoplay (with dnt=1) when motion is allowed.');
 let file = openAndGet(page, 'untagged');
 check(file && file.autoplay === true && page.played() === 1, 'Video files should autoplay when motion is allowed.');
+
+// --- Projects without a video still open: image and credits. ---
+page.modal.close();
+page.items.still.click();
+const still = page.video.children[0];
+check(page.modal.open === true, 'An image-only project must open the pop-up.');
+check(still && still.tagName === 'IMG' && still.src === 'https://example.test/still-large.jpg' && still.alt === 'Still life', 'An image-only project must show its image with the title as alt text, got: ' + (still && still.tagName + ' ' + still.src + ' ' + still.alt));
+check(page.caption.children.length === 1 && page.title.textContent === 'Still life', 'An image-only project must show its title and credits.');
+page.modal.close();
+page.items.creditsOnly.click();
+check(page.modal.open === true && page.video.children.length === 0 && page.caption.children.length === 1, 'A project with no video or image must still open with its credits.');
+
+// --- Unlisted Vimeo links keep their privacy hash; youtube-nocookie links play. ---
+let unlisted = openAndGet(page, 'unlisted');
+check(unlisted && /player\.vimeo\.com\/video\/123456\?/.test(unlisted.src) && /[?&]h=abcdef1234(&|$)/.test(unlisted.src), 'An unlisted Vimeo link must pass its hash as h=, got: ' + (unlisted && unlisted.src));
+unlisted = openAndGet(page, 'unlistedPlayer');
+check(unlisted && /video\/654321\?/.test(unlisted.src) && /[?&]h=0a1b2c3d(&|$)/.test(unlisted.src), 'A Vimeo player link must keep its h= hash, got: ' + (unlisted && unlisted.src));
+const nocookie = openAndGet(page, 'nocookie');
+check(nocookie && nocookie.tagName === 'IFRAME' && /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/.test(nocookie.src), 'A youtube-nocookie link must play in the YouTube player, got: ' + (nocookie && nocookie.tagName + ' ' + nocookie.src));
 
 page = run(true);
 page.items.first.click();

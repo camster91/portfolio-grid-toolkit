@@ -39,7 +39,12 @@ function ashbpg_enqueue_studio( $hook ) {
     wp_enqueue_style( 'ashbpg-ui', ASHBPG_URL . 'assets/ashbi-ui/front.css', array(), ASHBPG_VERSION );
     wp_enqueue_style( 'ashbpg-style', ASHBPG_URL . 'assets/css/style.css', array( 'ashbpg-ui' ), ASHBPG_VERSION );
     wp_enqueue_script( 'ashbpg-studio', ASHBPG_URL . 'assets/ashbi-ui/studio.js', array(), ASHBPG_VERSION, true );
-    wp_add_inline_script( 'ashbpg-studio', 'window.ashbpgStudio.init(document.getElementById("ashbpg-studio"),' . wp_json_encode( ashbpg_studio_config() ) . ');' );
+    // Every change also goes into the Create portfolio page form, so the new
+    // page gets the design on screen.
+    wp_add_inline_script(
+        'ashbpg-studio',
+        '(function(config){config.onChange=function(state){var field=document.getElementById("ashbpg-page-design");if(field){field.value=JSON.stringify(state);}};window.ashbpgStudio.init(document.getElementById("ashbpg-studio"),config);})(' . wp_json_encode( ashbpg_studio_config() ) . ');'
+    );
 }
 
 /**
@@ -207,9 +212,15 @@ function ashbpg_studio_config() {
 function ashbpg_preview_atts( $raw ) {
     $raw  = is_array( $raw ) ? $raw : array();
     $atts = array();
-    foreach ( array( 'layout', 'look', 'theme', 'collection', 'artist' ) as $key ) {
+    foreach ( array( 'layout', 'look', 'theme' ) as $key ) {
         if ( isset( $raw[ $key ] ) && is_scalar( $raw[ $key ] ) ) {
             $atts[ $key ] = sanitize_key( (string) $raw[ $key ] );
+        }
+    }
+    // Term slugs: sanitize_title() keeps the %-encoding of non-Latin slugs.
+    foreach ( array( 'collection', 'artist' ) as $key ) {
+        if ( isset( $raw[ $key ] ) && is_scalar( $raw[ $key ] ) ) {
+            $atts[ $key ] = sanitize_title( (string) $raw[ $key ] );
         }
     }
     if ( isset( $raw['accent'] ) && is_scalar( $raw['accent'] ) ) {

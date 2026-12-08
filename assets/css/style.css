@@ -26,8 +26,16 @@
 
 .ashbpg-item:focus-visible,
 .ashbpg-modal-close:focus-visible {
-    outline: 3px solid var(--ashbpg-focus, #ffb568);
+    /* The text colour always contrasts with what is behind it. */
+    outline: 3px solid currentColor;
     outline-offset: 4px;
+}
+
+/* Filter buttons: the ring sits inside the pill, in the pill's own text
+   colour, so it reads on the accent (active) and on the page alike. */
+.ashbpg-filter-btn:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -6px;
 }
 
 /* Grid: columns, gaps and layouts come from the Ashbi UI kit. */
@@ -66,11 +74,6 @@
     border-color: transparent;
     box-shadow: none;
     color: inherit;
-}
-
-.ashbpg-item:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
 }
 
 .ashbpg-item-inner {
@@ -125,15 +128,16 @@
 }
 
 .ashbpg-agency {
+    /* Close to the text colour: the kit's 68% muted fails on grey text. */
+    color: color-mix(in srgb, currentColor 85%, transparent);
     margin: 2px 0 0;
-    color: #555;
     font-family: inherit;
     font-size: 13px;
     font-weight: 500;
 }
 
 .ashbpg-empty {
-    color: #555;
+    color: color-mix(in srgb, currentColor 85%, transparent);
     grid-column: 1 / -1;
 }
 
@@ -255,6 +259,18 @@
     outline: none !important;
 }
 
+.ashbpg-video-container .ashbpg-modal-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.ashbpg-modal--no-media .ashbpg-video-container {
+    display: none;
+}
+
 .ashbpg-modal-caption {
     margin-top: 20px;
     padding: 0;
@@ -313,6 +329,51 @@
     display: block;
 }
 
+/* Dark paints its own panel, so it reads on any page; Auto does the same
+   when the visitor's system is dark. Set --ashbpg-panel to change it. */
+.ashbpg-ui[data-ashbpg-theme="dark"] {
+    background: var(--ashbpg-panel, #11141b);
+    border-radius: var(--ashbpg-radius-lg);
+    padding: var(--ashbpg-pad);
+}
+
+@media (prefers-color-scheme: dark) {
+    .ashbpg-ui[data-ashbpg-theme="auto"] {
+        background: var(--ashbpg-panel, #11141b);
+        border-radius: var(--ashbpg-radius-lg);
+        color: #eceef2;
+        padding: var(--ashbpg-pad);
+    }
+}
+
+/* Glass look: each project sits on a frosted card. Outside Dark the card is
+   tinted from the text colour, so it stays dark under light text on a
+   dark page and light under dark text. */
+.ashbpg-ui[data-ashbpg-look="glass"]:not([data-ashbpg-theme="dark"]) {
+    --ashbpg-card-bg: color-mix(in srgb, currentColor 5%, transparent);
+    --ashbpg-card-border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.ashbpg-ui[data-ashbpg-look="glass"] .ashbpg-item-inner {
+    background: var(--ashbpg-card-bg);
+    border: var(--ashbpg-card-border);
+    border-radius: var(--ashbpg-card-radius);
+    box-shadow: var(--ashbpg-card-shadow);
+    padding: 8px 8px 14px;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.ashbpg-ui[data-ashbpg-look="glass"] .ashbpg-media {
+    border-radius: calc(var(--ashbpg-card-radius) - 6px);
+}
+
+/* On an accent block or over an image the credit takes the text colour. */
+.ashbpg-ui[data-ashbpg-look="bold"] .ashbpg-agency,
+.ashbpg-layout-bento .ashbpg-agency {
+    color: inherit;
+}
+
 /* Editorial look: a thin accent rule over each title. */
 .ashbpg-ui[data-ashbpg-look="editorial"] .ashbpg-info {
     border-top: 2px solid var(--ashbpg-accent);
@@ -348,11 +409,13 @@
     inset: auto 0 0;
     padding: 40px 16px 14px;
     color: #fff;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.65), transparent);
+    /* Dark enough under the white text over any image (4.7:1 on white). */
+    background: linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.55) 60%, transparent);
     border-radius: 0 0 var(--ashbpg-card-radius) var(--ashbpg-card-radius);
 }
 
-.ashbpg-ui[data-ashbpg-look="bold"] .ashbpg-layout-bento .ashbpg-item-inner {
+.ashbpg-ui[data-ashbpg-look="bold"] .ashbpg-layout-bento .ashbpg-item-inner,
+.ashbpg-ui[data-ashbpg-look="glass"] .ashbpg-layout-bento .ashbpg-item-inner {
     padding: 0;
 }
 

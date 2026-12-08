@@ -5,12 +5,12 @@
  */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { chromium } = require('playwright');
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 
 const base = process.env.WP_BASE_URL || 'http://localhost:8888';
 
 (async () => {
-	const browser = await chromium.launch({ channel: 'chromium' });
+	const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' });
 	const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 	const errors = [];
 	page.on('pageerror', (e) => {
@@ -32,6 +32,9 @@ const base = process.env.WP_BASE_URL || 'http://localhost:8888';
 		await page.goto(base + '/wp-admin/edit.php?post_type=ashbpg_project&page=ashbi-portfolio-grid', { waitUntil: 'networkidle' });
 		const create = page.getByRole('button', { name: 'Create portfolio page' });
 		await create.waitFor();
+		// The new page takes the design picked in the Studio.
+		await page.locator('#ashbpg-studio [data-key="look"] [data-value="bold"]').click();
+		await page.locator('#ashbpg-studio [data-key="layout"] [data-value="bento"]').click();
 		await Promise.all([
 			page.waitForResponse((r) => r.request().method() === 'GET' && r.url().includes('page=ashbi-portfolio-grid')),
 			create.click(),
@@ -57,6 +60,9 @@ const base = process.env.WP_BASE_URL || 'http://localhost:8888';
 
 		const blocks = await page.evaluate(() => wp.data.select('core/block-editor').getBlocks().map((b) => b.name));
 		assert.deepEqual(blocks, ['ashbpg/portfolio'], 'the new page holds one Portfolio block');
+		const attributes = await page.evaluate(() => wp.data.select('core/block-editor').getBlocks()[0].attributes);
+		assert.equal(attributes.look, 'bold', 'the block keeps the look picked in Grid Studio');
+		assert.equal(attributes.layout, 'bento', 'the block keeps the layout picked in Grid Studio');
 		assert.deepEqual(errors, [], 'no browser runtime errors');
 		console.log('Browser quick start flow passed.');
 	} catch (error) {

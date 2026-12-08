@@ -48,13 +48,14 @@ function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES
 function esc_html_e( $text ) { echo esc_html( $text ); }
 function esc_url( $url ) { return (string) $url; }
 function esc_url_raw( $url ) { return (string) $url; }
-function get_post_meta( $post_id, $key ) { return 'ashbpg_video_link' === $key ? 'https://vimeo.com/' . $post_id : ''; }
+// Project 103 has no video, only an image.
+function get_post_meta( $post_id, $key ) { return 'ashbpg_video_link' === $key && 103 !== $post_id ? 'https://vimeo.com/' . $post_id : ''; }
 function wp_kses_post( $text ) { return $text; }
 function wp_strip_all_tags( $text ) { return strip_tags( $text ); }
 function get_the_ID() { global $ashbpg_test_current; return $ashbpg_test_current; }
 function get_post_status() { return 'publish'; }
 function get_the_title() { global $ashbpg_test_posts, $ashbpg_test_current; return $ashbpg_test_posts[ $ashbpg_test_current ]['title']; }
-function get_the_post_thumbnail_url( $post_id ) { return 'https://example.test/thumb-' . $post_id . '.jpg'; }
+function get_the_post_thumbnail_url( $post_id, $size = 'post-thumbnail' ) { return 'https://example.test/' . ( 'large' === $size ? 'large' : 'thumb' ) . '-' . $post_id . '.jpg'; }
 function wp_get_attachment_image_url() { return ''; }
 function wp_reset_postdata() {}
 function is_wp_error( $thing ) { return false; }
@@ -155,6 +156,18 @@ foreach ( $imgs[0] as $img ) {
     if ( false === strpos( $img, 'alt=""' ) ) {
         ashbpg_items_fail( "Thumbnails inside a labelled button need alt=\"\": {$img}" );
     }
+}
+
+// Projects without a video still open (image and credits), so nothing is
+// disabled; the pop-up gets the large image, and the name doesn't promise a video.
+if ( false !== strpos( $html, 'disabled' ) ) {
+    ashbpg_items_fail( "Projects without a video must not be disabled:\n{$html}" );
+}
+if ( ! preg_match( '/<button\s+class="ashbpg-item"(?=[^>]*data-title="Untagged film")(?=[^>]*data-image="https:\/\/example\.test\/large-103\.jpg")(?=[^>]*aria-label="View Untagged film project")[^>]*>/', $html ) ) {
+    ashbpg_items_fail( "An image-only project needs data-image (large size) and the label \"View Untagged film project\":\n{$html}" );
+}
+if ( false === strpos( $html, 'aria-label="View First film project video"' ) ) {
+    ashbpg_items_fail( 'A project with a video keeps the label "View … project video".' );
 }
 
 // Filter by Collection: items carry Collection IDs and the bar lists Collections.

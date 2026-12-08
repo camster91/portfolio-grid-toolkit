@@ -12,7 +12,7 @@ Show your video and design work in a filterable grid that fits any theme. One cl
 
 == Description ==
 
-Ashbi Portfolio Grid turns your projects into a clean, filterable grid. Click a project and its video plays in a pop-up with the credits. It uses your theme's fonts and colors, so it looks like it belongs on your site.
+Ashbi Portfolio Grid turns your projects into a clean, filterable grid. Click a project and its video plays in a pop-up with the credits. Projects without a video open with their image and credits. It uses your theme's fonts and colors, so it looks like it belongs on your site.
 
 **Simple to start**
 
@@ -29,7 +29,7 @@ Ashbi Portfolio Grid turns your projects into a clean, filterable grid. Click a 
 * A Portfolio block with a live preview and the same settings as Grid Studio.
 * Filter buttons by Collection or by tag, plus Artists to group work.
 * Drag and drop, or use the Move up and Move down buttons, to set the order.
-* Plays YouTube, Vimeo and video files.
+* Plays YouTube (including youtube-nocookie.com links), Vimeo (including unlisted videos) and video files.
 
 **Safe and private**
 
@@ -66,25 +66,25 @@ On block pages, use the **Portfolio** block instead. Elsewhere, use `[ashbi_port
 
 = I used Portfolio Grid Toolkit. Do my pages still work? =
 
-Yes. The old `[pgtk_work]` shortcode still works, and your projects, credits and order stay the same.
+Yes. `[pgtk_work]` is this plugin's shortcode name from 1.0, when it was called Portfolio Grid Toolkit. It works the same as `[ashbi_portfolio]` and is kept only so pages made with 1.0 keep working. Use `[ashbi_portfolio]` on new pages.
 
 = What changes when I update from 1.1.0 or earlier? =
 
 Earlier versions stored projects under shared names such as the `portfolio` post type and `client` field, which other themes and plugins also use. Version 1.2.0 uses its own names (`ashbpg_project` and so on), so your projects do not show in the grid until you move them.
 
-After the update, administrators see a notice on the dashboard and the Projects screen: "Found N projects from an earlier version of Ashbi Portfolio Grid. Move them over?" Press **Move them over** to move your projects, Collections, Artists and credits to the new names. Nothing changes until you press it. The move keeps their content, order and IDs, and your shortcodes and old Portfolios bookmarks keep working. Large sites move in batches; the notice shows how many are left and finishes in the background.
+After the update, administrators see a notice on the dashboard and the Projects screen: "This site has N posts of the type “portfolio”." Many themes use that name too, so only move them if they came from this plugin. Back up your database first, then press **Move them over** to move your projects, Collections, Artists and credits to the new names. Nothing changes until you press it. If another theme or plugin still uses the `portfolio` post type, the posts are its own: the notice only offers **Not mine** and nothing is moved. The move keeps their content, order and IDs, and your shortcodes and old Portfolios bookmarks keep working. Large sites move in batches; the notice shows how many are left and finishes in the background.
 
 If those posts are not from this plugin, press **Not mine** and nothing is touched.
 
 = My theme already has a "portfolio" post type. =
 
-The plugin uses its own post type, so the two do not clash, and it never moves your theme's `portfolio` posts on its own. If it finds `portfolio` posts it asks first, and warns you when another theme or plugin registers that post type, because moving the posts would take them away from it. Press **Not mine** to leave them alone.
+The plugin uses its own post type, so the two do not clash, and it never moves your theme's `portfolio` posts on its own. If it finds `portfolio` posts it asks first. When another theme or plugin registers that post type, the posts belong to it, so only **Not mine** is offered and nothing can be moved. Press **Not mine** to hide the notice.
 
 = Does it collect personal data or use outside services? =
 
 No. The plugin adds no cookies, tracking or analytics and stores nothing about visitors. Project credits (client, director and so on) are content you type in, stored with the project like any other post.
 
-When a visitor opens a project with a YouTube or Vimeo link, the video player loads from that service. YouTube videos use the privacy-enhanced youtube-nocookie.com player and Vimeo videos ask Vimeo not to track the visitor, but the service still receives the visitor's IP address. Mention this in your privacy policy if you use those links. Videos you host yourself (MP4 links) load from your own site. See **External services** below for details.
+When a visitor opens a project with a YouTube or Vimeo link, the video player loads from that service. YouTube videos use the privacy-enhanced youtube-nocookie.com player and Vimeo videos ask Vimeo not to track the visitor, but the service still receives the visitor's IP address. Mention this in your privacy policy if you use those links. Any other video link (an MP4 file, for example) plays in the browser's own player and loads from wherever that file is stored, usually your own site. See **External services** below for details.
 
 = What happens when I deactivate or delete the plugin? =
 
@@ -96,7 +96,7 @@ Yes. Use a Shortcode widget. In the Elementor editor you see a placeholder. The 
 
 == External services ==
 
-The plugin connects to an outside service only to play a project's video, and only when a visitor opens a project whose video link points to that service. Nothing is loaded from these services when the grid is shown, and nothing is sent for videos you host yourself.
+The plugin connects to an outside service only to play a project's video, and only when a visitor opens a project whose video link points to that service. Nothing is loaded from these services when the grid is shown, and nothing is sent to them for other video links.
 
 **YouTube** (by Google), for projects with a YouTube link.
 
@@ -108,7 +108,7 @@ The plugin connects to an outside service only to play a project's video, and on
 **Vimeo**, for projects with a Vimeo link.
 
 * What it does: plays the video in the pop-up with Vimeo's player, `https://player.vimeo.com/video/`, with `dnt=1` set so Vimeo does not track the visitor's session.
-* What is sent, and when: only when a visitor opens the project, their browser requests the player and video from Vimeo. Vimeo receives the video ID, the visitor's IP address, browser details (user agent) and the address of the page.
+* What is sent, and when: only when a visitor opens the project, their browser requests the player and video from Vimeo. Vimeo receives the video ID (and, for an unlisted video, its private link hash), the visitor's IP address, browser details (user agent) and the address of the page.
 * Terms of service: https://vimeo.com/terms
 * Privacy policy: https://vimeo.com/privacy
 
@@ -123,7 +123,10 @@ The plugin connects to an outside service only to play a project's video, and on
 
 = 1.2.0 =
 * Projects, Collections, Artists and credits now use the plugin's own names (`ashbpg_project`, `ashbpg_collection`, `ashbpg_artist`, `ashbpg_client` and so on) instead of names shared with themes and other plugins.
-* Moving data from earlier versions is your choice: a notice offers **Move them over** or **Not mine**, and warns when another theme or plugin uses the `portfolio` post type. Nothing moves on its own, and new sites have nothing to move.
+* Moving data from earlier versions is your choice: a notice offers **Move them over** or **Not mine**. Nothing moves on its own, and new sites have nothing to move. When another theme or plugin uses the `portfolio` post type, its posts are left alone and only **Not mine** is offered. Menu links to a portfolio archive are never changed.
+* Projects without a video now open in the pop-up with their image and credits, instead of being greyed out.
+* Unlisted Vimeo videos and youtube-nocookie.com links now play.
+* Looks: credits are easier to read, Dark (and Auto on a dark system) paints its own panel so it reads on any page, Glass shows each project on a frosted card, the keyboard focus ring always contrasts with the background, and text on the accent colour turns black when the accent is light (such as orange or green).
 * Tag filters now hide the projects they filter out, also for tags with non-Latin names or names such as "hidden".
 * Sorting one Collection or Artist no longer changes the order of other grids. Projects with the same order keep a stable order.
 * Sort Order: each project has Move up and Move down buttons for keyboard and screen-reader users, and moves are announced.
