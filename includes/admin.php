@@ -188,6 +188,7 @@ function ashbpg_studio_config() {
             'copy'         => __( 'Copy shortcode', 'ashbi-portfolio-grid' ),
             'copied'       => __( 'Copied', 'ashbi-portfolio-grid' ),
             'selectToCopy' => __( 'Press Ctrl+C or Cmd+C to copy.', 'ashbi-portfolio-grid' ),
+            'updated'      => __( 'Preview updated.', 'ashbi-portfolio-grid' ),
             'failed'       => __( 'The preview could not load. Your settings are still saved in the shortcode.', 'ashbi-portfolio-grid' ),
             'note'         => __( 'Live preview with your projects', 'ashbi-portfolio-grid' ),
             'device'       => __( 'Preview size', 'ashbi-portfolio-grid' ),

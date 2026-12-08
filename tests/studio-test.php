@@ -66,4 +66,10 @@ if ( false === strpos( $source, "check_ajax_referer( 'ashbpg_preview', 'nonce' )
     exit( 1 );
 }
 
+// Kit 1.0.1 says "Preview updated." after each change; it must be translatable.
+if ( false === strpos( $source, "'updated'      => __( 'Preview updated.', 'ashbi-portfolio-grid' )" ) ) {
+    fwrite( STDERR, "Grid Studio must pass a translated 'updated' string to the kit.\n" );
+    exit( 1 );
+}
+
 echo "Grid Studio preview contract passed.\n";

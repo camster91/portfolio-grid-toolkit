@@ -134,6 +134,7 @@ The plugin connects to an outside service only to play a project's video, and on
 * Projects are no longer offered in menus or the toolbar, as they have no page of their own.
 * Accessibility and class-name fixes in the grid.
 * New Portfolio block with a live preview and the same settings as Grid Studio.
+* Grid Studio's Tablet and Phone previews now show those layouts, and screen readers hear "Preview updated." instead of the whole preview after each change.
 * New **Create portfolio page** button in Grid Studio: a draft page with your grid, then Preview and Publish.
 * Filter buttons can group by Collection (`filter_by="collection"`). New blocks do this by default. Existing shortcodes keep tag filters.
 
