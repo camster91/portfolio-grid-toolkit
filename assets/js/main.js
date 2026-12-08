@@ -36,21 +36,27 @@
 
         if (host === 'youtu.be' || host === 'www.youtu.be') {
             id = url.pathname.replace(/^\//, '').split('/')[0];
-        } else if (host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com') {
+        } else if (host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com' || host === 'www.youtube-nocookie.com') {
             id = url.searchParams.get('v') || url.pathname.split('/').filter(Boolean).pop() || '';
         }
 
         return /^[A-Za-z0-9_-]{6,}$/.test(id) ? id : '';
     }
 
-    function getVimeoId(url) {
+    // Returns { id, hash }. Unlisted videos need their hash: vimeo.com/ID/HASH
+    // or player.vimeo.com/video/ID?h=HASH.
+    function getVimeo(url) {
         var host = url.hostname.toLowerCase();
         if (host !== 'vimeo.com' && host !== 'www.vimeo.com' && host !== 'player.vimeo.com') {
-            return '';
+            return null;
         }
 
-        var match = url.pathname.match(/(?:video\/)?(\d+)/);
-        return match ? match[1] : '';
+        var match = url.pathname.match(/(?:video\/)?(\d+)(?:\/([0-9a-f]+))?/i);
+        if (!match) {
+            return null;
+        }
+        var hash = url.searchParams.get('h') || match[2] || '';
+        return { id: match[1], hash: /^[0-9a-f]+$/i.test(hash) ? hash : '' };
     }
 
     function createMediaElement(rawUrl, label) {
@@ -73,10 +79,10 @@
             return youtube;
         }
 
-        var vimeoId = getVimeoId(url);
-        if (vimeoId) {
+        var vimeoVideo = getVimeo(url);
+        if (vimeoVideo) {
             var vimeo = document.createElement('iframe');
-            vimeo.src = 'https://player.vimeo.com/video/' + encodeURIComponent(vimeoId) + '?' + (autoplay ? 'autoplay=1&' : '') + 'dnt=1';
+            vimeo.src = 'https://player.vimeo.com/video/' + encodeURIComponent(vimeoVideo.id) + '?' + (vimeoVideo.hash ? 'h=' + encodeURIComponent(vimeoVideo.hash) + '&' : '') + (autoplay ? 'autoplay=1&' : '') + 'dnt=1';
             vimeo.title = label;
             vimeo.setAttribute('frameborder', '0');
             vimeo.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
@@ -229,7 +235,8 @@
 
         function openModal(item) {
             var videoUrl = item.getAttribute('data-video');
-            if (!videoUrl || item.disabled) {
+            var imageUrl = getSafeUrl(item.getAttribute('data-image'));
+            if (item.disabled) {
                 return;
             }
 
@@ -248,7 +255,15 @@
                 modalTitle.textContent = title;
             }
             renderCaption(modalCaption, item.getAttribute('data-caption') || '');
-            var media = createMediaElement(videoUrl, item.getAttribute('data-video-label') || title);
+            // A project with no video shows its image; with neither, just credits.
+            var media = videoUrl ? createMediaElement(videoUrl, item.getAttribute('data-video-label') || title) : null;
+            if (!media && imageUrl) {
+                media = document.createElement('img');
+                media.src = imageUrl.href;
+                media.alt = title;
+                media.className = 'ashbpg-modal-image';
+            }
+            modal.classList.toggle('ashbpg-modal--no-media', !media);
             if (media) {
                 modalContent.appendChild(media);
             }

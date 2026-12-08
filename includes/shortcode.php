@@ -191,6 +191,8 @@ function ashbpg_work_shortcode( $atts ) {
             $agency        = get_post_meta( $post_id, 'ashbpg_subtitle', true );
             $main_video    = esc_url_raw( trim( (string) get_post_meta( $post_id, 'ashbpg_video_link', true ) ) );
             $thumbnail     = get_the_post_thumbnail_url( $post_id, 'ashbpg-thumb' );
+            // A project without a video shows this larger image in the pop-up.
+            $image         = $main_video ? '' : get_the_post_thumbnail_url( $post_id, 'large' );
 
             // Thumbnail: fall back to the legacy ACF image field (moved to
             // `ashbpg_legacy_image` on upgrade) when no featured image is set.
@@ -198,6 +200,7 @@ function ashbpg_work_shortcode( $atts ) {
                 $image_id = get_post_meta( $post_id, 'ashbpg_legacy_image', true );
                 if ( $image_id ) {
                     $thumbnail = wp_get_attachment_image_url( (int) $image_id, 'ashbpg-thumb' );
+                    $image     = $main_video ? '' : wp_get_attachment_image_url( (int) $image_id, 'large' );
                 }
             }
 
@@ -217,6 +220,7 @@ function ashbpg_work_shortcode( $atts ) {
                 'agency'         => is_scalar( $agency ) ? (string) $agency : '',
                 'main_video'     => $main_video,
                 'thumbnail'      => $thumbnail ? esc_url( $thumbnail ) : '',
+                'image'          => $image ? esc_url( $image ) : '',
                 'caption_lines'  => ashbpg_get_caption_lines( $post_id ),
                 'grid_subtitle'  => 'artist' === $variant ? ashbpg_get_artist_grid_subtitle( $post_id ) : '',
                 'tag_ids'        => $tag_ids,
@@ -275,8 +279,11 @@ function ashbpg_work_shortcode( $atts ) {
             <?php if ( ! empty( $items ) ) : ?>
                 <?php foreach ( $items as $item ) :
                     $caption       = implode( "\n", $item['caption_lines'] );
-                    /* translators: %s: project title. */
-                    $aria_label    = sprintf( __( 'View %s project video', 'ashbi-portfolio-grid' ), $item['title'] );
+                    $aria_label    = $item['main_video']
+                        /* translators: %s: project title. */
+                        ? sprintf( __( 'View %s project video', 'ashbi-portfolio-grid' ), $item['title'] )
+                        /* translators: %s: project title. */
+                        : sprintf( __( 'View %s project', 'ashbi-portfolio-grid' ), $item['title'] );
                     /* translators: %s: project title. */
                     $video_label   = sprintf( __( '%s project video', 'ashbi-portfolio-grid' ), $item['title'] );
                     ?>
@@ -285,12 +292,14 @@ function ashbpg_work_shortcode( $atts ) {
                         type="button"
                         data-tags="<?php echo esc_attr( implode( ' ', $item['tag_ids'] ) ); ?>"
                         data-video="<?php echo esc_url( $item['main_video'] ); ?>"
+                        <?php if ( $item['image'] ) : ?>
+                            data-image="<?php echo esc_url( $item['image'] ); ?>"
+                        <?php endif; ?>
                         data-caption="<?php echo esc_attr( $caption ); ?>"
                         data-title="<?php echo esc_attr( $item['title'] ); ?>"
                         data-video-label="<?php echo esc_attr( $video_label ); ?>"
                         data-modal="<?php echo esc_attr( $modal_id ); ?>"
                         aria-label="<?php echo esc_attr( $aria_label ); ?>"
-                        <?php disabled( ! $item['main_video'] ); ?>
                     >
                         <span class="ashbpg-item-inner">
                             <span class="ashbpg-media">
@@ -317,7 +326,7 @@ function ashbpg_work_shortcode( $atts ) {
         <dialog class="ashbpg-modal" id="<?php echo esc_attr( $modal_id ); ?>" data-default-title="<?php esc_attr_e( 'Portfolio project', 'ashbi-portfolio-grid' ); ?>" aria-labelledby="<?php echo esc_attr( $modal_title_id ); ?>" aria-describedby="<?php echo esc_attr( $modal_caption_id ); ?>">
             <div class="ashbpg-modal-overlay" data-ashbpg-dismiss="true"></div>
             <div class="ashbpg-modal-content">
-                <button class="ashbpg-modal-close" type="button" aria-label="<?php esc_attr_e( 'Close project video', 'ashbi-portfolio-grid' ); ?>">
+                <button class="ashbpg-modal-close" type="button" aria-label="<?php esc_attr_e( 'Close project', 'ashbi-portfolio-grid' ); ?>">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
