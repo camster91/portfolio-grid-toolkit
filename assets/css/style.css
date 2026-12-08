@@ -26,7 +26,8 @@
 
 .ashbpg-item:focus-visible,
 .ashbpg-modal-close:focus-visible {
-    outline: 3px solid var(--ashbpg-focus, #ffb568);
+    /* The text colour always contrasts with what is behind it. */
+    outline: 3px solid currentColor;
     outline-offset: 4px;
 }
 
@@ -126,14 +127,13 @@
 
 .ashbpg-agency {
     margin: 2px 0 0;
-    color: #555;
     font-family: inherit;
     font-size: 13px;
     font-weight: 500;
 }
 
 .ashbpg-empty {
-    color: #555;
+    color: var(--ashbpg-muted);
     grid-column: 1 / -1;
 }
 
@@ -313,6 +313,44 @@
     display: block;
 }
 
+/* Dark paints its own panel, so it reads on any page; Auto does the same
+   when the visitor's system is dark. Set --ashbpg-panel to change it. */
+.ashbpg-ui[data-ashbpg-theme="dark"] {
+    background: var(--ashbpg-panel, #11141b);
+    border-radius: var(--ashbpg-radius-lg);
+    padding: var(--ashbpg-pad);
+}
+
+@media (prefers-color-scheme: dark) {
+    .ashbpg-ui[data-ashbpg-theme="auto"] {
+        background: var(--ashbpg-panel, #11141b);
+        border-radius: var(--ashbpg-radius-lg);
+        color: #eceef2;
+        padding: var(--ashbpg-pad);
+    }
+}
+
+/* Glass look: each project sits on a frosted card. */
+.ashbpg-ui[data-ashbpg-look="glass"] .ashbpg-item-inner {
+    background: var(--ashbpg-card-bg);
+    border: var(--ashbpg-card-border);
+    border-radius: var(--ashbpg-card-radius);
+    box-shadow: var(--ashbpg-card-shadow);
+    padding: 8px 8px 14px;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.ashbpg-ui[data-ashbpg-look="glass"] .ashbpg-media {
+    border-radius: calc(var(--ashbpg-card-radius) - 6px);
+}
+
+/* On an accent block or over an image the credit takes the text colour. */
+.ashbpg-ui[data-ashbpg-look="bold"] .ashbpg-agency,
+.ashbpg-layout-bento .ashbpg-agency {
+    color: inherit;
+}
+
 /* Editorial look: a thin accent rule over each title. */
 .ashbpg-ui[data-ashbpg-look="editorial"] .ashbpg-info {
     border-top: 2px solid var(--ashbpg-accent);
@@ -352,7 +390,8 @@
     border-radius: 0 0 var(--ashbpg-card-radius) var(--ashbpg-card-radius);
 }
 
-.ashbpg-ui[data-ashbpg-look="bold"] .ashbpg-layout-bento .ashbpg-item-inner {
+.ashbpg-ui[data-ashbpg-look="bold"] .ashbpg-layout-bento .ashbpg-item-inner,
+.ashbpg-ui[data-ashbpg-look="glass"] .ashbpg-layout-bento .ashbpg-item-inner {
     padding: 0;
 }
 

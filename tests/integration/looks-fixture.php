@@ -1,0 +1,70 @@
+<?php
+/**
+ * Browser fixture: a "Looks" page with every look in every theme, plus a
+ * bento and a list grid, for tests/browser-looks.cjs.
+ *
+ * Runs inside WordPress: `wp eval-file` in wp-env (CI), or `require` from a
+ * Playground blueprint. Safe to run more than once.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+$ashbpg_fixture_projects = array(
+    array( 'Harbour Lights', 'Northwind Agency', 'https://vimeo.com/76979871' ),
+    array( 'Quiet Fields', 'Fieldwork Studio', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' ),
+    array( 'Paper Moon', 'Moonlight Films', '' ),
+);
+
+if ( ! get_page_by_path( 'looks' ) ) {
+    $ashbpg_collection = wp_insert_term( 'Film', 'ashbpg_collection' );
+    $ashbpg_other      = wp_insert_term( 'Brand', 'ashbpg_collection' );
+    foreach ( $ashbpg_fixture_projects as $ashbpg_i => $ashbpg_project ) {
+        $ashbpg_id = wp_insert_post(
+            array(
+                'post_type'   => 'ashbpg_project',
+                'post_status' => 'publish',
+                'post_title'  => $ashbpg_project[0],
+                'menu_order'  => $ashbpg_i,
+            )
+        );
+        update_post_meta( $ashbpg_id, 'ashbpg_agency', $ashbpg_project[1] );
+        update_post_meta( $ashbpg_id, 'ashbpg_client', 'Client ' . ( $ashbpg_i + 1 ) );
+        update_post_meta( $ashbpg_id, 'ashbpg_director', 'Director ' . ( $ashbpg_i + 1 ) );
+        if ( $ashbpg_project[2] ) {
+            update_post_meta( $ashbpg_id, 'ashbpg_video_link', $ashbpg_project[2] );
+        }
+        $ashbpg_term = 0 === $ashbpg_i % 2 ? $ashbpg_collection : $ashbpg_other;
+        if ( ! is_wp_error( $ashbpg_term ) ) {
+            wp_set_object_terms( $ashbpg_id, array( (int) $ashbpg_term['term_id'] ), 'ashbpg_collection' );
+        }
+    }
+
+    $ashbpg_content = '';
+    foreach ( array( 'minimal', 'editorial', 'bold', 'glass' ) as $ashbpg_look ) {
+        foreach ( array( 'light', 'dark', 'auto' ) as $ashbpg_theme ) {
+            $ashbpg_content .= sprintf(
+                "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"%1\$s\" theme=\"%2\$s\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-%1\$s-%2\$s\"]\n<!-- /wp:shortcode -->\n",
+                $ashbpg_look,
+                $ashbpg_theme
+            );
+        }
+    }
+    $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"bento\" look=\"glass\" theme=\"dark\" class=\"ashbpg-case-bento\"]\n<!-- /wp:shortcode -->\n";
+    $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"list\" look=\"editorial\" class=\"ashbpg-case-list\"]\n<!-- /wp:shortcode -->\n";
+
+    wp_insert_post(
+        array(
+            'post_type'    => 'page',
+            'post_status'  => 'publish',
+            'post_title'   => 'Looks',
+            'post_name'    => 'looks',
+            'post_content' => $ashbpg_content,
+        )
+    );
+}
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+    WP_CLI::success( 'Looks page: ' . get_permalink( get_page_by_path( 'looks' ) ) );
+}
