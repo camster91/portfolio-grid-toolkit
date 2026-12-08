@@ -1,5 +1,5 @@
 /*!
- * Ashbi UI kit: front end (1.0.0)
+ * Ashbi UI kit: front end (1.0.1)
  * Shared look for every free Ashbi plugin. Built for one plugin with the
  * "ashbpg" prefix, so two Ashbi plugins on one site never clash.
  *
@@ -21,7 +21,8 @@
 	--ashbpg-surface: color-mix(in srgb, currentColor 4%, transparent);
 	--ashbpg-border: color-mix(in srgb, currentColor 14%, transparent);
 	--ashbpg-muted: color-mix(in srgb, currentColor 68%, transparent);
-	--ashbpg-focus: #ffb568;
+	/* The text colour always contrasts with what is behind it. */
+	--ashbpg-focus: currentColor;
 	--ashbpg-card-bg: transparent;
 	--ashbpg-card-ink: inherit;
 	--ashbpg-card-border: 1px solid var(--ashbpg-border);
@@ -51,10 +52,6 @@
 	--ashbpg-pill-border: 0;
 }
 
-:where(.ashbpg-ui[data-ashbpg-look="editorial"]) :where(.ashbpg-card) {
-	border-top: 2px solid var(--ashbpg-accent);
-}
-
 :where(.ashbpg-ui[data-ashbpg-look="bold"]) {
 	--ashbpg-card-bg: var(--ashbpg-accent);
 	--ashbpg-card-ink: var(--ashbpg-accent-ink);
@@ -65,8 +62,10 @@
 }
 
 :where(.ashbpg-ui[data-ashbpg-look="glass"]) {
-	--ashbpg-card-bg: color-mix(in srgb, Canvas 78%, transparent);
-	--ashbpg-card-border: 1px solid color-mix(in srgb, Canvas 90%, transparent);
+	/* Tinted from the text colour, so the card stays readable on light and
+	   dark pages alike (Canvas stayed white under light text). */
+	--ashbpg-card-bg: color-mix(in srgb, currentColor 5%, transparent);
+	--ashbpg-card-border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
 	--ashbpg-card-radius: 18px;
 	--ashbpg-card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 30px rgb(0 0 0 / 0.08);
 }
@@ -93,10 +92,25 @@
 	--ashbpg-card-bg: var(--ashbpg-accent);
 }
 
+/* Auto on a dark system: the same cards as Dark, look by look. */
 @media (prefers-color-scheme: dark) {
 	:where(.ashbpg-ui[data-ashbpg-theme="auto"]) {
 		color-scheme: dark;
 		--ashbpg-card-bg: rgb(255 255 255 / 0.04);
+	}
+
+	:where(.ashbpg-ui[data-ashbpg-theme="auto"][data-ashbpg-look="glass"]) {
+		--ashbpg-card-bg: rgb(255 255 255 / 0.07);
+		--ashbpg-card-border: 1px solid rgb(255 255 255 / 0.14);
+		--ashbpg-card-shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+	}
+
+	:where(.ashbpg-ui[data-ashbpg-theme="auto"][data-ashbpg-look="editorial"]) {
+		--ashbpg-card-bg: transparent;
+	}
+
+	:where(.ashbpg-ui[data-ashbpg-theme="auto"][data-ashbpg-look="bold"]) {
+		--ashbpg-card-bg: var(--ashbpg-accent);
 	}
 }
 
@@ -180,6 +194,33 @@
 	}
 }
 
+/* The same steps inside a sized box, such as the Studio's tablet and phone
+   previews. They only apply where a parent sets container-type. */
+@container (max-width: 1024px) {
+	:where(.ashbpg-ui) {
+		--ashbpg-cols-now: min(var(--ashbpg-cols), 2);
+	}
+
+	:where(.ashbpg-layout-bento) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container (max-width: 640px) {
+	:where(.ashbpg-ui) {
+		--ashbpg-cols-now: 1;
+	}
+
+	:where(.ashbpg-layout-bento) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	:where(.ashbpg-layout-bento) > * {
+		grid-column: auto !important;
+		grid-row: auto !important;
+	}
+}
+
 /* ---- Components -------------------------------------------------------- */
 :where(.ashbpg-card) {
 	background: var(--ashbpg-card-bg);
@@ -192,6 +233,10 @@
 	gap: 12px;
 	margin: 0;
 	padding: var(--ashbpg-card-pad);
+}
+
+:where(.ashbpg-ui[data-ashbpg-look="editorial"]) :where(.ashbpg-card) {
+	border-top: 2px solid var(--ashbpg-accent);
 }
 
 :where(.ashbpg-quote) {
@@ -306,6 +351,12 @@
 :where(.ashbpg-ui) :focus-visible {
 	outline: 3px solid var(--ashbpg-focus);
 	outline-offset: 3px;
+}
+
+/* Pills and buttons can sit on the accent: draw the ring inside them, in
+   their own text colour, so it shows on the accent and on the page. */
+:where(.ashbpg-pill, .ashbpg-button):focus-visible {
+	outline-offset: -6px;
 }
 
 /* Page-builder placeholder, used inside Elementor and editor previews. */
