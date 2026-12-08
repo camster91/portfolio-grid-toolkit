@@ -13,6 +13,8 @@ require_once ABSPATH . 'wp-admin/includes/media.php';
 $admins = get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ids' ) );
 wp_set_current_user( (int) $admins[0] );
 update_option( 'blogname', 'Northlight Studio' );
+// Front-end shots show the site as a visitor sees it, without the toolbar.
+update_user_meta( (int) $admins[0], 'show_admin_bar_front', 'false' );
 update_option( 'blogdescription', 'Films, brands and music videos' );
 
 $media = '/ashbpg-shots/media';
@@ -58,7 +60,8 @@ foreach ( $projects as $i => $p ) {
 			'post_type'   => 'ashbpg_project',
 			'post_status' => 'publish',
 			'post_title'  => $title,
-			'menu_order'  => $i,
+			// The grid shows the highest order first; keep the list order.
+			'menu_order'  => count( $projects ) - $i,
 		)
 	);
 	update_post_meta( $id, 'ashbpg_subtitle', $subtitle );

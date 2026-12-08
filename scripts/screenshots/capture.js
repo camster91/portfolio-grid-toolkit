@@ -100,6 +100,16 @@ async function signedIn(browser, base, width, height, extra = {}) {
 	return page;
 }
 
+// Front-end shots: hide floating widgets that aren't part of the plugin
+// (the theme's sticky search button).
+async function tidyFrontEnd(page) {
+	await page.evaluate(() => {
+		document.querySelectorAll('body *').forEach((el) => {
+			if (['fixed', 'sticky'].includes(getComputedStyle(el).position) && !el.closest('.ashbpg-ui')) el.style.setProperty('display', 'none', 'important');
+		});
+	});
+}
+
 const studio = '/wp-admin/edit.php?post_type=ashbpg_project&page=ashbi-portfolio-grid';
 const shots = {
 	// 1. Grid Studio: settings beside the live preview.
@@ -116,6 +126,7 @@ const shots = {
 		const page = await signedIn(browser, base, 1280, 900);
 		await page.goto(base + '/showcase/', { waitUntil: 'load' });
 		await page.locator('.ashbpg-container img').first().waitFor();
+		await tidyFrontEnd(page);
 		const grid = page.locator('.ashbpg-container').first();
 		await grid.scrollIntoViewIfNeeded();
 		await page.waitForTimeout(400);
@@ -123,14 +134,26 @@ const shots = {
 	},
 	// 3. Project pop-up with the video and credits.
 	async 'screenshot-3.png'(browser, base) {
-		const page = await signedIn(browser, base, 1280, 800, { reducedMotion: 'reduce' });
+		const page = await signedIn(browser, base, 1280, 1000, { reducedMotion: 'reduce' });
 		await page.goto(base + '/work/', { waitUntil: 'load' });
 		await page.locator('.ashbpg-container img').first().waitFor();
-		const open = page.locator('.ashbpg-container [data-video]:not([disabled])').first();
+		await tidyFrontEnd(page);
+		const open = page.locator('.ashbpg-container [data-video^="http"]').first();
 		if (!(await open.count())) { console.warn('No project video: screenshot-3.png skipped.'); return; }
 		await open.click();
 		await page.locator('.ashbpg-modal video, .ashbpg-modal iframe').first().waitFor();
-		await page.evaluate(() => { const v = document.querySelector('.ashbpg-modal video'); if (v) { v.pause(); v.currentTime = 1.5; } });
+		// Show a real frame, not the loading spinner: play to 1.5s, then pause.
+		await page.evaluate(() => new Promise((resolve) => {
+			const v = document.querySelector('.ashbpg-modal video');
+			if (!v) return resolve();
+			v.muted = true;
+			v.addEventListener('timeupdate', function onTime() {
+				if (v.currentTime >= 1.5) { v.removeEventListener('timeupdate', onTime); v.pause(); resolve(); }
+			});
+			v.play().catch(resolve);
+			setTimeout(resolve, 10000);
+		}));
+		await page.mouse.move(5, 5); // Hide the player's hover controls.
 		await page.waitForTimeout(800);
 		await save(page, 'screenshot-3.png');
 	},
@@ -153,7 +176,7 @@ async function clipAround(page, selector, width, height) {
 }
 
 (async () => {
-	const browser = await chromium.launch();
+	const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 	const shotsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ashbpg-seed-'));
 	fs.copyFileSync(path.join(__dirname, 'seed.php'), path.join(shotsDir, 'seed.php'));
 	await drawMedia(browser, path.join(shotsDir, 'media'));
