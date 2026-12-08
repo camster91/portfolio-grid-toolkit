@@ -59,4 +59,35 @@ foreach ( array( 'var(--ashbpg-card-bg)', 'var(--ashbpg-card-border)', 'var(--as
     }
 }
 
+// Credits and the empty message stay close to the text colour: the kit's 68%
+// muted fails on a darker-grey theme text such as #444 (3.95:1).
+$credit = ashbpg_looks_rules( $css, '.ashbpg-agency' );
+if ( ! preg_match( '/color:\s*color-mix\(in srgb, currentColor (\d+)%, transparent\)/', $credit, $mix ) || (int) $mix[1] < 85 ) {
+    ashbpg_looks_fail( 'Credits must use at least 85% of the text colour.' );
+}
+if ( $credit !== ashbpg_looks_rules( $css, '.ashbpg-empty' ) && false === strpos( ashbpg_looks_rules( $css, '.ashbpg-empty' ), $mix[0] ) ) {
+    ashbpg_looks_fail( 'The empty message must use the same colour as credits.' );
+}
+
+// Filter buttons: the ring sits inside the pill in its own text colour, so
+// it contrasts on the accent (active) and on the page (inactive) alike.
+$pill = ashbpg_looks_rules( $css, '.ashbpg-filter-btn:focus-visible' );
+if ( ! preg_match( '/outline:\s*3px solid currentColor/', $pill ) || ! preg_match( '/outline-offset:\s*-\d+px/', $pill ) ) {
+    ashbpg_looks_fail( 'Filter buttons need a 3px currentColor focus ring inside the pill.' );
+}
+
+// Glass outside Dark tints from the text colour, not Canvas, so the card
+// stays dark under light text on a dark page.
+$glass_tokens = ashbpg_looks_rules( $css, '.ashbpg-ui[data-ashbpg-look="glass"]:not([data-ashbpg-theme="dark"])' );
+if ( false === strpos( $glass_tokens, '--ashbpg-card-bg: color-mix(in srgb, currentColor' ) || false === strpos( $glass_tokens, '--ashbpg-card-border: 1px solid color-mix(in srgb, currentColor' ) ) {
+    ashbpg_looks_fail( 'Glass cards must tint from currentColor, not Canvas.' );
+}
+
+// Bento: white titles sit on the image, so the shade under them must be
+// dark enough (white on black at 55% over white is 4.7:1).
+$bento = ashbpg_looks_rules( $css, '.ashbpg-layout-bento .ashbpg-info' );
+if ( ! preg_match( '/linear-gradient\(to top,\s*rgb\(0 0 0 \/ ([\d.]+)\),\s*rgb\(0 0 0 \/ ([\d.]+)\) (\d+)%/', $bento, $shade ) || (float) $shade[1] < 0.75 || (float) $shade[2] < 0.55 || (int) $shade[3] < 60 ) {
+    ashbpg_looks_fail( 'The bento shade must be at least 75% black at the bottom and 55% up to 60% of the caption.' );
+}
+
 echo "Looks stylesheet contract passed.\n";

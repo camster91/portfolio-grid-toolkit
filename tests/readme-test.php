@@ -122,4 +122,13 @@ if ( ! preg_match( '/`\[pgtk_work\]`[^\n]*1\.0[^\n]*same as `\[ashbi_portfolio\]
     ashbpg_readme_test_fail( 'The FAQ must explain that [pgtk_work] is the 1.0 name and works the same as [ashbi_portfolio].' );
 }
 
+// When another theme or plugin owns `portfolio`, only Not mine is offered.
+if ( false !== strpos( $readme, 'warns you when another theme or plugin registers that post type' ) || ! preg_match( '/only \*\*Not mine\*\* is offered/', ashbpg_readme_section( $readme, 'Frequently Asked Questions' ) ) ) {
+    ashbpg_readme_test_fail( 'The theme FAQ must say only Not mine is offered when another theme or plugin uses `portfolio`.' );
+}
+// Other video links play from wherever the file is stored, not always this site.
+if ( false !== strpos( $readme, 'Videos you host yourself (MP4 links) load from your own site' ) || false === strpos( $readme, 'loads from wherever that file is stored' ) ) {
+    ashbpg_readme_test_fail( 'The privacy FAQ must say other video links load from wherever the file is stored.' );
+}
+
 echo "readme.txt directory rules passed.\n";

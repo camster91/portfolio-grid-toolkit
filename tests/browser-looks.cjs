@@ -7,7 +7,8 @@
  * - Dark paints its own dark panel, so it reads on a light page; Auto does
  *   that only when the visitor's system is dark;
  * - Glass gives each project a card (background and shadow), unlike Minimal;
- * - the keyboard focus ring has at least 3:1 contrast with what is behind it.
+ * - the keyboard focus ring (projects and filters) has at least 3:1 contrast
+ *   with what is behind it, also on light accents, a dark page and grey text.
  *
  * Runs logged out, as a visitor sees the page.
  */
@@ -47,6 +48,22 @@ const transparent = (c) => !c || c.a === 0;
 	fs.mkdirSync('browser-results', { recursive: true });
 	const failures = [];
 	try {
+		// The active filter's focus ring against what sits right behind it.
+		const checkPill = async (box, name, behind) => {
+			const pill = box.locator('.ashbpg-filter-btn[aria-pressed="true"]');
+			await pill.evaluate((el) => el.focus({ focusVisible: true }));
+			const p = await pill.evaluate(async (el) => {
+				// Let a theme's focus transition finish before reading the ring.
+				await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})));
+				const s = getComputedStyle(el);
+				return { style: s.outlineStyle, color: s.outlineColor, offset: parseFloat(s.outlineOffset), bg: s.backgroundColor };
+			});
+			if (p.style === 'none') return failures.push(`${name}: the filter button must show a focus ring`);
+			const own = parse(p.bg);
+			const against = p.offset < 0 && !transparent(own) ? own : behind;
+			const ratio = contrast(parse(p.color), against);
+			if (ratio < 3) failures.push(`${name}: filter focus ring contrast ${ratio.toFixed(2)}:1 is under 3:1 (${JSON.stringify(p)})`);
+		};
 		for (const scheme of ['light', 'dark']) {
 			const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
 			const page = await context.newPage();
@@ -86,7 +103,11 @@ const transparent = (c) => !c || c.a === 0;
 					const behind = paints ? panel : { r: 255, g: 255, b: 255 };
 					const ratio = contrast(ring, behind);
 					if (ratio < 3) failures.push(`${name}: focus ring contrast ${ratio.toFixed(2)}:1 is under 3:1`);
+					await checkPill(box, name, behind);
 				}
+			}
+			for (const [cls, behind] of [['orange', { r: 255, g: 255, b: 255 }], ['green', { r: 255, g: 255, b: 255 }], ['darkpage', { r: 20, g: 22, b: 28 }], ['greytext', { r: 255, g: 255, b: 255 }]]) {
+				await checkPill(page.locator(`.ashbpg-case-${cls}`), `[${scheme}] ${cls}`, behind);
 			}
 			await context.close();
 		}

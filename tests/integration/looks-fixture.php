@@ -30,6 +30,8 @@ if ( ! get_page_by_path( 'looks' ) ) {
             )
         );
         update_post_meta( $ashbpg_id, 'ashbpg_agency', $ashbpg_project[1] );
+        // The grid's credit line.
+        update_post_meta( $ashbpg_id, 'ashbpg_subtitle', $ashbpg_project[1] );
         update_post_meta( $ashbpg_id, 'ashbpg_client', 'Client ' . ( $ashbpg_i + 1 ) );
         update_post_meta( $ashbpg_id, 'ashbpg_director', 'Director ' . ( $ashbpg_i + 1 ) );
         if ( $ashbpg_project[2] ) {
@@ -55,6 +57,9 @@ if ( ! get_page_by_path( 'looks' ) ) {
     // Light accents need dark text on Bold cards and the active filter.
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"bold\" accent=\"#e4572e\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-orange\"]\n<!-- /wp:shortcode -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"minimal\" accent=\"#0f8a4b\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-green\"]\n<!-- /wp:shortcode -->\n";
+    // Glass on a dark page (theme Match page) and credits under darker-grey text.
+    $ashbpg_content .= "<!-- wp:html -->\n<div class=\"ashbpg-case-darkpage\" style=\"background:#14161c;color:#eceef2;padding:24px\">[ashbi_portfolio look=\"glass\" filters=\"show\" filter_by=\"collection\"]</div>\n<!-- /wp:html -->\n";
+    $ashbpg_content .= "<!-- wp:html -->\n<div class=\"ashbpg-case-greytext\" style=\"background:#fff;color:#444;padding:24px\">[ashbi_portfolio filters=\"show\" filter_by=\"collection\"]</div>\n<!-- /wp:html -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"list\" look=\"editorial\" class=\"ashbpg-case-list\"]\n<!-- /wp:shortcode -->\n";
 
     wp_insert_post(

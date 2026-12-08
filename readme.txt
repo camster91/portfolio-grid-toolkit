@@ -78,13 +78,13 @@ If those posts are not from this plugin, press **Not mine** and nothing is touch
 
 = My theme already has a "portfolio" post type. =
 
-The plugin uses its own post type, so the two do not clash, and it never moves your theme's `portfolio` posts on its own. If it finds `portfolio` posts it asks first, and warns you when another theme or plugin registers that post type, because moving the posts would take them away from it. Press **Not mine** to leave them alone.
+The plugin uses its own post type, so the two do not clash, and it never moves your theme's `portfolio` posts on its own. If it finds `portfolio` posts it asks first. When another theme or plugin registers that post type, the posts belong to it, so only **Not mine** is offered and nothing can be moved. Press **Not mine** to hide the notice.
 
 = Does it collect personal data or use outside services? =
 
 No. The plugin adds no cookies, tracking or analytics and stores nothing about visitors. Project credits (client, director and so on) are content you type in, stored with the project like any other post.
 
-When a visitor opens a project with a YouTube or Vimeo link, the video player loads from that service. YouTube videos use the privacy-enhanced youtube-nocookie.com player and Vimeo videos ask Vimeo not to track the visitor, but the service still receives the visitor's IP address. Mention this in your privacy policy if you use those links. Videos you host yourself (MP4 links) load from your own site. See **External services** below for details.
+When a visitor opens a project with a YouTube or Vimeo link, the video player loads from that service. YouTube videos use the privacy-enhanced youtube-nocookie.com player and Vimeo videos ask Vimeo not to track the visitor, but the service still receives the visitor's IP address. Mention this in your privacy policy if you use those links. Any other video link (an MP4 file, for example) plays in the browser's own player and loads from wherever that file is stored, usually your own site. See **External services** below for details.
 
 = What happens when I deactivate or delete the plugin? =
 
@@ -96,7 +96,7 @@ Yes. Use a Shortcode widget. In the Elementor editor you see a placeholder. The 
 
 == External services ==
 
-The plugin connects to an outside service only to play a project's video, and only when a visitor opens a project whose video link points to that service. Nothing is loaded from these services when the grid is shown, and nothing is sent for videos you host yourself.
+The plugin connects to an outside service only to play a project's video, and only when a visitor opens a project whose video link points to that service. Nothing is loaded from these services when the grid is shown, and nothing is sent to them for other video links.
 
 **YouTube** (by Google), for projects with a YouTube link.
 
