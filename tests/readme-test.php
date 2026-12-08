@@ -19,7 +19,7 @@ function ashbpg_readme_field( $source, $field ) {
 $expected = array(
     'Requires at least' => '6.6',
     'Requires PHP'      => '8.2',
-    'Tested up to'      => '7.1',
+    'Tested up to'      => '7.2',
 );
 foreach ( $expected as $field => $value ) {
     if ( $value !== ashbpg_readme_field( $readme, $field ) ) {
