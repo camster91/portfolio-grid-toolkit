@@ -76,7 +76,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: npm install --no-save --ignore-scripts playwright@1.61.0
+      - run: npm install --no-save --ignore-scripts playwright@1.61.0 axe-core@4.11.0
       - name: Install Chromium
         run: timeout 600 npx playwright install --with-deps --no-shell chromium || npx playwright install --no-shell chromium
       - name: Start WordPress (wp-env)
@@ -85,6 +85,10 @@ jobs:
         run: npx --yes @wordpress/env@10 run cli wp plugin activate ashbi-portfolio-grid
       - name: Quick start in the browser
         run: node tests/browser-quick-start.cjs
+      - name: Looks page (every look in light, dark and auto)
+        run: npx --yes @wordpress/env@10 run cli wp eval-file wp-content/plugins/ashbi-portfolio-grid/tests/integration/looks-fixture.php
+      - name: Looks are readable (axe contrast, panels, cards, focus)
+        run: node tests/browser-looks.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
