@@ -232,7 +232,7 @@ $styled = ashbpg_work_shortcode(
         'class'   => 'my-grid <bad>',
     )
 );
-foreach ( array( 'ashbpg-ui', 'data-ashbpg-look="glass"', 'data-ashbpg-theme="dark"', '--ashbpg-accent:#e4572e;--ashbpg-cols:4', 'ashbpg-layout-bento', 'my-grid' ) as $needle ) {
+foreach ( array( 'ashbpg-ui', 'data-ashbpg-look="glass"', 'data-ashbpg-theme="dark"', '--ashbpg-accent:#e4572e;--ashbpg-accent-ink:#000000;--ashbpg-cols:4', 'ashbpg-layout-bento', 'my-grid' ) as $needle ) {
     if ( false === strpos( $styled, $needle ) ) {
         fwrite( STDERR, "Styled grid is missing {$needle}.\n" );
         exit( 1 );
@@ -241,6 +241,17 @@ foreach ( array( 'ashbpg-ui', 'data-ashbpg-look="glass"', 'data-ashbpg-theme="da
 if ( false !== strpos( $styled, '<bad>' ) ) {
     fwrite( STDERR, "Custom classes must be sanitized.\n" );
     exit( 1 );
+}
+
+// Text on the accent (Bold cards, the active filter) is dark or white,
+// whichever reads better: white on #e4572e is only 3.68:1. Pure black
+// or white always gives at least 4.58:1.
+foreach ( array( '#2457ff' => '#ffffff', '#e4572e' => '#000000', '#0f8a4b' => '#000000', '#1f2430' => '#ffffff', '#7c3aed' => '#ffffff', '#ffd400' => '#000000', '#fff' => '#000000' ) as $accent => $ink ) {
+    $got = ashbpg_style_settings( array( 'accent' => $accent ) )['accent_ink'] ?? null;
+    if ( $ink !== $got ) {
+        fwrite( STDERR, "Accent {$accent} needs {$ink} text, got " . var_export( $got, true ) . ".\n" );
+        exit( 1 );
+    }
 }
 
 $fallback = ashbpg_style_settings( array( 'layout' => 'carousel', 'look' => 'neon', 'theme' => 'sepia', 'accent' => 'red;}', 'columns' => '99' ) );

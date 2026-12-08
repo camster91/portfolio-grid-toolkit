@@ -52,6 +52,9 @@ if ( ! get_page_by_path( 'looks' ) ) {
         }
     }
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"bento\" look=\"glass\" theme=\"dark\" class=\"ashbpg-case-bento\"]\n<!-- /wp:shortcode -->\n";
+    // Light accents need dark text on Bold cards and the active filter.
+    $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"bold\" accent=\"#e4572e\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-orange\"]\n<!-- /wp:shortcode -->\n";
+    $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"minimal\" accent=\"#0f8a4b\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-green\"]\n<!-- /wp:shortcode -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"list\" look=\"editorial\" class=\"ashbpg-case-list\"]\n<!-- /wp:shortcode -->\n";
 
     wp_insert_post(

@@ -25,10 +25,36 @@ function ashbpg_register_shortcodes() {
 }
 
 /**
+ * Pick black or white text for the accent colour, whichever has more contrast.
+ *
+ * With pure black and white one of them always reaches at least 4.58:1.
+ *
+ * @param string $hex A clean #rgb or #rrggbb colour.
+ * @return string '#000000' or '#ffffff'.
+ */
+function ashbpg_accent_ink( $hex ) {
+    $hex = ltrim( (string) $hex, '#' );
+    if ( 3 === strlen( $hex ) ) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    if ( 6 !== strlen( $hex ) || ! ctype_xdigit( $hex ) ) {
+        return '#ffffff';
+    }
+    $lum = 0;
+    foreach ( array( 0.2126, 0.7152, 0.0722 ) as $i => $weight ) {
+        $c    = hexdec( substr( $hex, $i * 2, 2 ) ) / 255;
+        $c    = $c <= 0.04045 ? $c / 12.92 : ( ( $c + 0.055 ) / 1.055 ) ** 2.4;
+        $lum += $weight * $c;
+    }
+    // White contrast (1.05 / (L + .05)) beats black ((L + .05) / .05) below L ≈ 0.179.
+    return ( 1.05 / ( $lum + 0.05 ) ) >= ( ( $lum + 0.05 ) / 0.05 ) ? '#ffffff' : '#000000';
+}
+
+/**
  * Shared look settings, cleaned for output.
  *
  * @param array $atts Raw shortcode attributes.
- * @return array{layout:string,columns:int,look:string,theme:string,accent:string,class:string}
+ * @return array{layout:string,columns:int,look:string,theme:string,accent:string,accent_ink:string,class:string}
  */
 function ashbpg_style_settings( $atts ) {
     $layout = sanitize_key( (string) ( $atts['layout'] ?? 'grid' ) );
@@ -37,12 +63,15 @@ function ashbpg_style_settings( $atts ) {
     $accent = sanitize_hex_color( (string) ( $atts['accent'] ?? '' ) );
     $class  = implode( ' ', array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', (string) ( $atts['class'] ?? '' ) ) ) ) );
 
+    $accent = $accent ? $accent : '#2457ff';
+
     return array(
         'layout'  => in_array( $layout, array( 'grid', 'bento', 'list' ), true ) ? $layout : 'grid',
         'columns' => max( 1, min( 6, (int) ( $atts['columns'] ?? 3 ) ) ),
         'look'  => in_array( $look, array( 'minimal', 'editorial', 'bold', 'glass' ), true ) ? $look : 'minimal',
         'theme'   => in_array( $theme, array( 'light', 'dark', 'auto' ), true ) ? $theme : 'light',
-        'accent'  => $accent ? $accent : '#2457ff',
+        'accent'  => $accent,
+        'accent_ink' => ashbpg_accent_ink( $accent ),
         'class'   => $class,
     );
 }
@@ -256,7 +285,7 @@ function ashbpg_work_shortcode( $atts ) {
         data-ashbpg-instance="<?php echo esc_attr( $instance_id ); ?>"
         data-ashbpg-look="<?php echo esc_attr( $style['look'] ); ?>"
         data-ashbpg-theme="<?php echo esc_attr( $style['theme'] ); ?>"
-        style="<?php echo esc_attr( '--ashbpg-accent:' . $style['accent'] . ';--ashbpg-cols:' . $style['columns'] ); ?>"
+        style="<?php echo esc_attr( '--ashbpg-accent:' . $style['accent'] . ';--ashbpg-accent-ink:' . $style['accent_ink'] . ';--ashbpg-cols:' . $style['columns'] ); ?>"
         aria-label="<?php esc_attr_e( 'Portfolio projects', 'ashbi-portfolio-grid' ); ?>"
     >
         <?php if ( $heading ) : ?>

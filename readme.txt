@@ -126,7 +126,7 @@ The plugin connects to an outside service only to play a project's video, and on
 * Moving data from earlier versions is your choice: a notice offers **Move them over** or **Not mine**. Nothing moves on its own, and new sites have nothing to move. When another theme or plugin uses the `portfolio` post type, its posts are left alone and only **Not mine** is offered. Menu links to a portfolio archive are never changed.
 * Projects without a video now open in the pop-up with their image and credits, instead of being greyed out.
 * Unlisted Vimeo videos and youtube-nocookie.com links now play.
-* Looks: credits are easier to read, Dark (and Auto on a dark system) paints its own panel so it reads on any page, Glass shows each project on a frosted card, and the keyboard focus ring always contrasts with the background.
+* Looks: credits are easier to read, Dark (and Auto on a dark system) paints its own panel so it reads on any page, Glass shows each project on a frosted card, the keyboard focus ring always contrasts with the background, and text on the accent colour turns black when the accent is light (such as orange or green).
 * Tag filters now hide the projects they filter out, also for tags with non-Latin names or names such as "hidden".
 * Sorting one Collection or Artist no longer changes the order of other grids. Projects with the same order keep a stable order.
 * Sort Order: each project has Move up and Move down buttons for keyboard and screen-reader users, and moves are announced.
