@@ -55,6 +55,14 @@ if ( ! get_page_by_path( 'looks' ) ) {
         }
     }
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"bento\" look=\"glass\" theme=\"dark\" class=\"ashbpg-case-bento\"]\n<!-- /wp:shortcode -->\n";
+    // Kit 1.1.0: the new looks with a very light accent, and both corner extremes.
+    foreach ( array( 'glow', 'brutal', 'aura' ) as $ashbpg_look ) {
+        foreach ( array( 'light', 'dark' ) as $ashbpg_theme ) {
+            $ashbpg_content .= sprintf( "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"%1\$s\" theme=\"%2\$s\" accent=\"#ffd400\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-%1\$s-yellow-%2\$s\"]\n<!-- /wp:shortcode -->\n", $ashbpg_look, $ashbpg_theme );
+        }
+    }
+    $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"brutal\" corners=\"round\" class=\"ashbpg-case-corners-round\"]\n<!-- /wp:shortcode -->\n";
+    $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"aura\" corners=\"sharp\" class=\"ashbpg-case-corners-sharp\"]\n<!-- /wp:shortcode -->\n";
     // Light accents need dark text on Bold cards and the active filter.
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"bold\" accent=\"#e4572e\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-orange\"]\n<!-- /wp:shortcode -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"minimal\" accent=\"#0f8a4b\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-green\"]\n<!-- /wp:shortcode -->\n";
