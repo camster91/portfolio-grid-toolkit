@@ -18,6 +18,12 @@ function ashbpg_register_block() {
         true
     );
     wp_set_script_translations( 'ashbpg-block-editor', 'ashbi-portfolio-grid' );
+    // The shared kit list, as [ value, label, hint ] rows.
+    wp_add_inline_script(
+        'ashbpg-block-editor',
+        'window.ashbpgKitOptions = ' . wp_json_encode( array( 'looks' => ashbpg_kit_options( 'looks' ), 'corners' => ashbpg_kit_options( 'corners' ) ) ) . ';',
+        'before'
+    );
     register_block_type(
         ASHBPG_PATH . 'blocks/portfolio',
         array( 'render_callback' => 'ashbpg_render_block' )
@@ -45,7 +51,7 @@ function ashbpg_block_atts( $attributes ) {
         'filters'   => array_key_exists( 'filters', $attributes ) && ! $attributes['filters'] ? 'hide' : 'show',
         'filter_by' => 'tag' === $text( 'filterBy', 'collection' ) ? 'tag' : 'collection',
     );
-    foreach ( array( 'collection', 'artist', 'accent', 'heading' ) as $key ) {
+    foreach ( array( 'collection', 'artist', 'accent', 'heading', 'corners' ) as $key ) {
         $value = $text( $key, '' );
         if ( '' !== $value ) {
             $atts[ $key ] = $value;

@@ -44,7 +44,8 @@ if ( ! get_page_by_path( 'looks' ) ) {
     }
 
     $ashbpg_content = '';
-    foreach ( array( 'minimal', 'editorial', 'bold', 'glass' ) as $ashbpg_look ) {
+    // Every look in the shared kit list (kit 1.1.0: seven).
+    foreach ( array_keys( ashbpg_kit_looks() ) as $ashbpg_look ) {
         foreach ( array( 'light', 'dark', 'auto' ) as $ashbpg_theme ) {
             $ashbpg_content .= sprintf(
                 "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"%1\$s\" theme=\"%2\$s\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-%1\$s-%2\$s\"]\n<!-- /wp:shortcode -->\n",

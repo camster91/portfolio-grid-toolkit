@@ -38,6 +38,7 @@ $defaults = array(
     'layout'     => 'grid',
     'columns'    => 3,
     'look'       => 'minimal',
+    'corners'    => '',
     'theme'      => 'light',
     'accent'     => '',
     'limit'      => 0,
@@ -126,6 +127,15 @@ if ( false === strpos( $script, "registerBlockType('ashbpg/portfolio'" ) || fals
 // Collection list must ask for the view context.
 if ( ! preg_match( "/getEntityRecords\\('taxonomy', 'ashbpg_collection', \\{[^}]*context: 'view'/", $script ) ) {
     ashbpg_block_test_fail( 'The Collection list must load terms with context: view, or Authors see an empty list.' );
+}
+
+// Kit 1.1.0: corners pass through only when set.
+if ( 'round' !== ( ashbpg_block_atts( array( 'corners' => 'round' ) )['corners'] ?? '' ) || array_key_exists( 'corners', ashbpg_block_atts( array( 'corners' => '' ) ) ) ) {
+    ashbpg_block_test_fail( 'Block corners must pass through when set, and only then.' );
+}
+$block_json = json_decode( file_get_contents( dirname( __DIR__ ) . '/blocks/portfolio/block.json' ), true );
+if ( array( 'type' => 'string', 'default' => '' ) !== ( $block_json['attributes']['corners'] ?? null ) ) {
+    ashbpg_block_test_fail( 'block.json needs a corners attribute (string, default empty).' );
 }
 
 echo "Portfolio block contract passed.\n";
