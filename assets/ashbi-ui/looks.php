@@ -10,7 +10,7 @@
  * a look, add it here and in front.css, then rebuild every plugin's kit.
  */
 
-if ( ! defined( 'ABSPATH' ) && ! defined( 'ASHBI_KIT_TEST' ) ) {
+if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
