@@ -131,4 +131,20 @@ if ( false === strpos( $fixture, '#ffd400' ) || false === strpos( $fixture, 'cor
     ashbpg_looks_fail( 'The looks fixture needs #ffd400 cases and round/sharp corners, checked in the browser.' );
 }
 
+// Every Bold rule needs a Brutal counterpart, or a reason it does not (the plan's drift guard).
+$ashbpg_bold_allow = array(
+    // Bold puts the credit on an accent block; Brutal's card is a light tint with CanvasText ink, where the muted credit reads.
+    '.ashbpg-agency' => true,
+);
+preg_match_all( '/^\.ashbpg-ui\[data-ashbpg-look="bold"\]([^,{]+)/m', $css, $ashbpg_bold );
+foreach ( $ashbpg_bold[1] as $ashbpg_rest ) {
+    $ashbpg_rest = trim( $ashbpg_rest );
+    if ( isset( $ashbpg_bold_allow[ $ashbpg_rest ] ) ) {
+        continue;
+    }
+    if ( false === strpos( $css, '.ashbpg-ui[data-ashbpg-look="brutal"] ' . $ashbpg_rest ) ) {
+        ashbpg_looks_fail( "Bold styles \"{$ashbpg_rest}\" but Brutal does not: add a Brutal rule or a reason to the allowlist." );
+    }
+}
+
 echo "Looks stylesheet contract passed.\n";

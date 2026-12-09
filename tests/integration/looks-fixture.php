@@ -68,6 +68,10 @@ if ( ! get_page_by_path( 'looks' ) ) {
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"minimal\" accent=\"#0f8a4b\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-green\"]\n<!-- /wp:shortcode -->\n";
     // Glass on a dark page (theme Match page) and credits under darker-grey text.
     $ashbpg_content .= "<!-- wp:html -->\n<div class=\"ashbpg-case-darkpage\" style=\"background:#14161c;color:#eceef2;padding:24px\">[ashbi_portfolio look=\"glass\" filters=\"show\" filter_by=\"collection\"]</div>\n<!-- /wp:html -->\n";
+    // Brutal and Aura fill their pills with Canvas: on a dark page with "Match page" the labels must still read.
+    foreach ( array( 'brutal', 'aura' ) as $ashbpg_dark_look ) {
+        $ashbpg_content .= "<!-- wp:html -->\n<div class=\"ashbpg-case-darkpage-{$ashbpg_dark_look}\" style=\"background:#14161c;color:#eceef2;padding:24px\">[ashbi_portfolio look=\"{$ashbpg_dark_look}\" filters=\"show\" filter_by=\"collection\"]</div>\n<!-- /wp:html -->\n";
+    }
     $ashbpg_content .= "<!-- wp:html -->\n<div class=\"ashbpg-case-greytext\" style=\"background:#fff;color:#444;padding:24px\">[ashbi_portfolio filters=\"show\" filter_by=\"collection\"]</div>\n<!-- /wp:html -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"list\" look=\"editorial\" class=\"ashbpg-case-list\"]\n<!-- /wp:shortcode -->\n";
 

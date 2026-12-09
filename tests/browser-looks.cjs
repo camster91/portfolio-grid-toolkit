@@ -1,5 +1,5 @@
 /*
- * Browser check of every look (Minimal, Editorial, Bold, Glass) in every
+ * Browser check of every look (Minimal, Editorial, Bold, Glass, Glow, Brutal, Aura) in every
  * theme (light, dark, auto), with the visitor's system set to light and to
  * dark. Needs the Looks page from tests/integration/looks-fixture.php.
  *
@@ -49,8 +49,8 @@ const transparent = (c) => !c || c.a === 0;
 	const failures = [];
 	try {
 		// The active filter's focus ring against what sits right behind it.
-		const checkPill = async (box, name, behind) => {
-			const pill = box.locator('.ashbpg-filter-btn[aria-pressed="true"]');
+		const checkPill = async (box, name, behind, which = 'true') => {
+			const pill = box.locator(`.ashbpg-filter-btn[aria-pressed="${which}"]`).first();
 			await pill.evaluate((el) => el.focus({ focusVisible: true }));
 			const p = await pill.evaluate(async (el) => {
 				// Let a theme's focus transition finish before reading the ring.
@@ -110,6 +110,10 @@ const transparent = (c) => !c || c.a === 0;
 			}
 			for (const [cls, behind] of [['orange', { r: 255, g: 255, b: 255 }], ['green', { r: 255, g: 255, b: 255 }], ['darkpage', { r: 20, g: 22, b: 28 }], ['greytext', { r: 255, g: 255, b: 255 }]]) {
 				await checkPill(page.locator(`.ashbpg-case-${cls}`), `[${scheme}] ${cls}`, behind);
+			}
+			// Brutal and Aura on a dark page with "Match page": the unchosen pills too (axe covers their labels).
+			for (const look of ['brutal', 'aura']) {
+				await checkPill(page.locator(`.ashbpg-case-darkpage-${look}`), `[${scheme}] darkpage ${look} unchosen`, { r: 20, g: 22, b: 28 }, 'false');
 			}
 			// Kit 1.1.0: a very light accent on the new looks (axe above covers their text).
 			for (const look of ['glow', 'brutal', 'aura']) {
