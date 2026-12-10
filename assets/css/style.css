@@ -381,6 +381,16 @@
     border-radius: calc(var(--ashbpg-card-radius) - 6px);
 }
 
+/* A chosen shadow belongs to the card, not to the image inside it as well. */
+.ashbpg-ui[data-ashbpg-look="bold"][data-ashbpg-shadow] .ashbpg-item-inner {
+    box-shadow: var(--ashbpg-card-shadow);
+}
+
+.ashbpg-ui[data-ashbpg-look="bold"][data-ashbpg-shadow] .ashbpg-media,
+.ashbpg-ui[data-ashbpg-look="glass"][data-ashbpg-shadow] .ashbpg-media {
+    box-shadow: none;
+}
+
 /* On an accent block or over an image the credit takes the text colour. */
 .ashbpg-ui[data-ashbpg-look="bold"] .ashbpg-agency,
 .ashbpg-layout-bento .ashbpg-agency {
