@@ -135,12 +135,12 @@ const transparent = (c) => !c || c.a === 0;
 						await checkItem(box, name, behind);
 						await checkPill(box, name, behind);
 						// The shadow is on the card, or on the image where the look has no card.
-						const card = ['glass', 'glow', 'brutal', 'aura'].includes(look) ? '.ashbpg-item-inner' : '.ashbpg-media';
+						const card = ['bold', 'glass', 'glow', 'brutal', 'aura'].includes(look) ? '.ashbpg-item-inner' : '.ashbpg-media';
 						const drawn = await box.locator(card).first().evaluate((el) => getComputedStyle(el).boxShadow);
 						const visible = drawn !== 'none' && !/^rgba\(0, 0, 0, 0\) 0px 0px 0px 0px$/.test(drawn);
 						if (visible !== (shadow !== 'none')) failures.push(`${name}: the shadow must ${shadow === 'none' ? 'be gone' : 'show'}, got ${drawn}`);
 						if (shadow === 'hard' && !/4px 4px 0px 0px/.test(drawn)) failures.push(`${name}: Hard must be a solid offset, got ${drawn}`);
-						if (look === 'glass') {
+						if (['bold', 'glass'].includes(look)) {
 							const image = await box.locator('.ashbpg-media').first().evaluate((el) => getComputedStyle(el).boxShadow);
 							if (image !== 'none') failures.push(`${name}: the image inside the card must not cast a second shadow, got ${image}`);
 						}

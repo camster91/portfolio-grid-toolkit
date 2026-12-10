@@ -131,10 +131,19 @@ if ( false === strpos( $fixture, '#ffd400' ) || false === strpos( $fixture, 'cor
     ashbpg_looks_fail( 'The looks fixture needs #ffd400 cases and round/sharp corners, checked in the browser.' );
 }
 
+// A chosen shadow goes on Bold's accent card, not on the image inside its padding.
+if ( ! preg_match( '/^\.ashbpg-ui\[data-ashbpg-look="bold"\]\[data-ashbpg-shadow\] \.ashbpg-item-inner \{\s*box-shadow: var\(--ashbpg-card-shadow\);/m', $css )
+    || ! preg_match( '/^\.ashbpg-ui\[data-ashbpg-look="bold"\]\[data-ashbpg-shadow\] \.ashbpg-media[,\s][^}]*box-shadow: none;/m', $css ) ) {
+    ashbpg_looks_fail( 'A chosen shadow must be on the Bold card, not its image.' );
+}
+
 // Every Bold rule needs a Brutal counterpart, or a reason it does not (the plan's drift guard).
 $ashbpg_bold_allow = array(
     // Bold puts the credit on an accent block; Brutal's card is a light tint with CanvasText ink, where the muted credit reads.
     '.ashbpg-agency' => true,
+    // Brutal's card already carries the shadow and its image never does.
+    '[data-ashbpg-shadow] .ashbpg-item-inner' => true,
+    '[data-ashbpg-shadow] .ashbpg-media' => true,
 );
 preg_match_all( '/^\.ashbpg-ui\[data-ashbpg-look="bold"\]([^,{]+)/m', $css, $ashbpg_bold );
 foreach ( $ashbpg_bold[1] as $ashbpg_rest ) {
