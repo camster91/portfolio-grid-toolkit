@@ -15,6 +15,8 @@
 		"columns": { "type": "number", "default": 3 },
 		"look": { "type": "string", "default": "minimal" },
 		"corners": { "type": "string", "default": "" },
+		"shadow": { "type": "string", "default": "" },
+		"font": { "type": "string", "default": "" },
 		"theme": { "type": "string", "default": "light" },
 		"accent": { "type": "string", "default": "" },
 		"limit": { "type": "number", "default": 0 },

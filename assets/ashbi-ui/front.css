@@ -1,5 +1,5 @@
 /*!
- * Ashbi UI kit: front end (1.1.0)
+ * Ashbi UI kit: front end (1.2.0)
  * Shared look for every free Ashbi plugin. Built for one plugin with the
  * "ashbpg" prefix, so two Ashbi plugins on one site never clash.
  *
@@ -470,6 +470,54 @@
 	margin-block-end: 4px;
 }
 
+/* ---- Shadow: overrides the look's own. After every look rule, before Corners. ----
+   "None" is a clear shadow, not the keyword: plugins may put the token in a list. */
+:where(.ashbpg-ui[data-ashbpg-shadow="none"]) {
+	--ashbpg-card-shadow: 0 0 #0000;
+}
+
+:where(.ashbpg-ui[data-ashbpg-shadow="soft"]) {
+	--ashbpg-card-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.1);
+}
+
+:where(.ashbpg-ui[data-ashbpg-theme="dark"][data-ashbpg-shadow="soft"]) {
+	--ashbpg-card-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+	:where(.ashbpg-ui[data-ashbpg-theme="auto"][data-ashbpg-shadow="soft"]) {
+		--ashbpg-card-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+	}
+}
+
+:where(.ashbpg-ui[data-ashbpg-shadow="hard"]) {
+	--ashbpg-card-shadow: 4px 4px 0 currentColor;
+}
+
+/* Bold's text is the accent's ink, often white: a shadow in it would vanish on the page. */
+:where(.ashbpg-ui[data-ashbpg-look="bold"][data-ashbpg-shadow="hard"]) {
+	--ashbpg-card-shadow: 4px 4px 0 CanvasText;
+}
+
+:where(.ashbpg-ui[data-ashbpg-shadow="none"], .ashbpg-ui[data-ashbpg-shadow="soft"]) :where(.ashbpg-pill, .ashbpg-button) {
+	box-shadow: none;
+}
+
+/* Brutal only lifts its pills off a hard shadow. */
+:where(.ashbpg-ui[data-ashbpg-look="brutal"][data-ashbpg-shadow="none"], .ashbpg-ui[data-ashbpg-look="brutal"][data-ashbpg-shadow="soft"]) :where(.ashbpg-pill:hover, .ashbpg-pill:focus-visible) {
+	transform: none;
+}
+
+/* Brutal already has its own hard shadow. */
+:where(.ashbpg-ui[data-ashbpg-shadow="hard"]:not([data-ashbpg-look="brutal"])) :where(.ashbpg-pill) {
+	box-shadow: 2px 2px 0 currentColor;
+}
+
+/* On an accent fill the text colour is the accent's ink, so use the page's. */
+:where(.ashbpg-ui[data-ashbpg-shadow="hard"]:not([data-ashbpg-look="brutal"])) :where(.ashbpg-pill[aria-pressed="true"], .ashbpg-pill.is-active, .ashbpg-button) {
+	box-shadow: 2px 2px 0 CanvasText;
+}
+
 /* ---- Corners: overrides the look's corners. Must stay after every look rule. */
 :where(.ashbpg-ui[data-ashbpg-corners="sharp"]) {
 	--ashbpg-card-radius: 0;
@@ -490,6 +538,26 @@
 	--ashbpg-radius: 16px;
 	--ashbpg-radius-lg: 24px;
 	--ashbpg-pill: 999px;
+}
+
+/* ---- Font: the person's choice of system font, inside the plugin only. */
+:where(.ashbpg-ui[data-ashbpg-font="serif"]) {
+	--ashbpg-font: ui-serif, Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+}
+
+:where(.ashbpg-ui[data-ashbpg-font="grotesk"]) {
+	--ashbpg-font: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", "Liberation Sans", sans-serif;
+}
+
+:where(.ashbpg-ui[data-ashbpg-font="mono"]) {
+	--ashbpg-font: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* The one rule outside :where(): themes give headings, quotes and buttons their own
+   font, and at zero specificity that would always beat the font someone chose. */
+.ashbpg-ui[data-ashbpg-font],
+.ashbpg-ui[data-ashbpg-font] :is(h1, h2, h3, h4, h5, h6, p, blockquote, q, cite, button, input, select, textarea) {
+	font-family: var(--ashbpg-font);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -513,6 +581,10 @@
 
 	:where(.ashbpg-ui[data-ashbpg-look="glow"], .ashbpg-ui[data-ashbpg-look="brutal"], .ashbpg-ui[data-ashbpg-look="aura"]) :where(.ashbpg-card, .ashbpg-pill, .ashbpg-button) {
 		background-image: none;
+		box-shadow: none;
+	}
+
+	:where(.ashbpg-ui[data-ashbpg-shadow]) :where(.ashbpg-card, .ashbpg-pill, .ashbpg-button) {
 		box-shadow: none;
 	}
 }

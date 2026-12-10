@@ -350,4 +350,17 @@ if ( false !== strpos( $plain_html, 'data-ashbpg-corners' ) || false === strpos(
     exit( 1 );
 }
 
+// Kit 1.2.0: Shadow and Font print only when chosen.
+$styled_html = ashbpg_work_shortcode( array( 'shadow' => 'hard', 'font' => 'mono' ) );
+if ( false === strpos( $styled_html, 'data-ashbpg-shadow="hard"' ) || false === strpos( $styled_html, 'data-ashbpg-font="mono"' ) ) {
+    fwrite( STDERR, "shadow and font must reach the grid.\n" );
+    exit( 1 );
+}
+foreach ( array( array(), array( 'shadow' => '', 'font' => '' ), array( 'shadow' => 'look', 'font' => 'theme' ), array( 'shadow' => 'huge', 'font' => 'comic' ) ) as $unstyled ) {
+    if ( preg_match( '/data-ashbpg-(shadow|font)/', ashbpg_work_shortcode( $unstyled ) ) ) {
+        fwrite( STDERR, "No shadow or font attribute may print for: " . json_encode( $unstyled ) . "\n" );
+        exit( 1 );
+    }
+}
+
 echo "Portfolio shortcode contract passed.\n";

@@ -63,6 +63,14 @@ if ( ! get_page_by_path( 'looks' ) ) {
     }
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"brutal\" corners=\"round\" class=\"ashbpg-case-corners-round\"]\n<!-- /wp:shortcode -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"aura\" corners=\"sharp\" class=\"ashbpg-case-corners-sharp\"]\n<!-- /wp:shortcode -->\n";
+    // Kit 1.2.0: every Shadow and every Font on every look.
+    foreach ( array_keys( ashbpg_kit_looks() ) as $ashbpg_look ) {
+        foreach ( array( 'light', 'dark' ) as $ashbpg_theme ) {
+            foreach ( array( 'none' => 'serif', 'soft' => 'grotesk', 'hard' => 'mono' ) as $ashbpg_shadow => $ashbpg_font ) {
+                $ashbpg_content .= sprintf( "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"%1\$s\" theme=\"%2\$s\" shadow=\"%3\$s\" font=\"%4\$s\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-style-%1\$s-%2\$s-%3\$s\"]\n<!-- /wp:shortcode -->\n", $ashbpg_look, $ashbpg_theme, $ashbpg_shadow, $ashbpg_font );
+            }
+        }
+    }
     // Light accents need dark text on Bold cards and the active filter.
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"bold\" accent=\"#e4572e\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-orange\"]\n<!-- /wp:shortcode -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"minimal\" accent=\"#0f8a4b\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-green\"]\n<!-- /wp:shortcode -->\n";

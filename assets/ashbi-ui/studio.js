@@ -1,5 +1,5 @@
 /*!
- * Ashbi UI kit: Studio builder (1.1.0)
+ * Ashbi UI kit: Studio builder (1.2.0)
  * Turns a small field list into live controls, a shortcode that writes
  * itself, and a preview rendered by the plugin's own shortcode.
  *
@@ -8,6 +8,7 @@
  *     shortcode: 'ashbi_portfolio',
  *     fields: [ { key: 'layout', type: 'seg', label: 'Layout', options: [['grid','Grid']], default: 'grid' } ],
  *     preview: { url: ajaxurl, action: 'ashbpg_preview', nonce: '…' },
+ *     match: { label: 'Match my site', values: { accent: '#c0392b' }, notice: '…' }, // optional
  *     i18n: { copied: 'Copied', copy: 'Copy shortcode', failed: 'Preview could not load.' }
  *   });
  *
@@ -271,7 +272,36 @@
 			group.querySelectorAll('[data-value]').forEach(function (button) {
 				button.setAttribute('aria-pressed', String(button.getAttribute('data-value') === value));
 			});
+			group.querySelectorAll('input[type="color"]').forEach(function (picker) {
+				picker.value = value;
+			});
 		});
+	};
+
+	/** "Match my site": fills the fields the plugin read from the theme, once. */
+	Studio.prototype.match = function () {
+		var self = this;
+		var match = this.config.match;
+		// Its own status line: the preview's line says "Preview updated." a moment later.
+		var note = el('p', { class: 'ashbpg-studio__match-note', role: 'status' });
+		return el('div', { class: 'ashbpg-studio__section' }, [
+			el('button', {
+				type: 'button',
+				class: 'button ashbpg-studio__match',
+				text: match.label,
+				onclick: function () {
+					self.fields.forEach(function (field) {
+						if (Object.prototype.hasOwnProperty.call(match.values, field.key)) {
+							self.state[field.key] = match.values[field.key];
+						}
+					});
+					self.syncControls();
+					self.refresh();
+					note.textContent = match.notice;
+				}
+			}),
+			note
+		]);
 	};
 
 	Studio.prototype.toggle = function (label, options, current, onPick) {
@@ -320,9 +350,13 @@
 
 		var inspector = el('div', { class: 'ashbpg-studio__inspector' }, this.fields.filter(function (field) {
 			return field.control !== false;
-		}).map(function (field) {
-			return self.control(field);
-		}).concat([
+		}).reduce(function (nodes, field) {
+			nodes.push(self.control(field));
+			if (field.key === 'look' && self.config.match) {
+				nodes.push(self.match());
+			}
+			return nodes;
+		}, []).concat([
 			el('section', { class: 'ashbpg-studio__place', 'aria-label': t.place || 'Add to your site' }, [
 				el('h2', { class: 'ashbpg-studio__heading', text: t.place || 'Add to your site' }),
 				this.codeNode,

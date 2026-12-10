@@ -71,6 +71,8 @@
 						a.layout !== 'list' && el(c.RangeControl, { label: __('Columns', D), value: a.columns, min: 1, max: 6, onChange: function (v) { props.setAttributes({ columns: Number(v) || 3 }); } }),
 						el(c.SelectControl, { label: __('Look', D), value: a.look, options: kitOptions('looks'), onChange: set('look') }),
 						el(c.SelectControl, { label: __('Corners', D), value: a.corners || '', options: kitOptions('corners'), onChange: set('corners') }),
+						el(c.SelectControl, { label: __('Shadow', D), value: a.shadow || '', options: kitOptions('shadows'), onChange: set('shadow') }),
+						el(c.SelectControl, { label: __('Font', D), value: a.font || '', options: kitOptions('fonts'), onChange: set('font') }),
 						el(c.SelectControl, { label: __('Colors', D), value: a.theme, options: options([['light', __('Match page', D)], ['dark', __('Dark', D)], ['auto', __('Auto', D)]]), onChange: set('theme') }),
 						el(c.TextControl, { label: __('Accent color', D), value: a.accent, placeholder: '#2457ff', help: __('A hex color such as #2457ff. Leave blank for the default.', D), onChange: set('accent') })
 					)

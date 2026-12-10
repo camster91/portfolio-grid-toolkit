@@ -64,6 +64,14 @@ const transparent = (c) => !c || c.a === 0;
 			const ratio = contrast(parse(p.color), against);
 			if (ratio < 3) failures.push(`${name}: filter focus ring contrast ${ratio.toFixed(2)}:1 is under 3:1 (${JSON.stringify(p)})`);
 		};
+		const checkItem = async (box, name, behind) => {
+			const item = box.locator('.ashbpg-item').first();
+			await item.evaluate((el) => el.focus({ focusVisible: true }));
+			const focus = await item.evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, color: getComputedStyle(el).outlineColor, visible: el.matches(':focus-visible') }));
+			if (!focus.visible || focus.style === 'none') failures.push(`${name}: keyboard focus must show a ring, got ${JSON.stringify(focus)}`);
+			const ratio = contrast(parse(focus.color), behind);
+			if (ratio < 3) failures.push(`${name}: focus ring contrast ${ratio.toFixed(2)}:1 is under 3:1`);
+		};
 		for (const scheme of ['light', 'dark']) {
 			const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
 			const page = await context.newPage();
@@ -97,14 +105,8 @@ const transparent = (c) => !c || c.a === 0;
 					if (look === 'minimal' && !transparent(parse(card.bg))) failures.push(`${name}: Minimal must not draw a card, got ${JSON.stringify(card)}`);
 
 					// Focus ring against the panel behind the item (or the white page).
-					const item = box.locator('.ashbpg-item').first();
-					await item.evaluate((el) => el.focus({ focusVisible: true }));
-					const focus = await item.evaluate((el) => ({ style: getComputedStyle(el).outlineStyle, color: getComputedStyle(el).outlineColor, visible: el.matches(':focus-visible') }));
-					if (!focus.visible || focus.style === 'none') failures.push(`${name}: keyboard focus must show a ring, got ${JSON.stringify(focus)}`);
-					const ring = parse(focus.color);
 					const behind = paints ? panel : { r: 255, g: 255, b: 255 };
-					const ratio = contrast(ring, behind);
-					if (ratio < 3) failures.push(`${name}: focus ring contrast ${ratio.toFixed(2)}:1 is under 3:1`);
+					await checkItem(box, name, behind);
 					await checkPill(box, name, behind);
 				}
 			}
@@ -121,6 +123,36 @@ const transparent = (c) => !c || c.a === 0;
 					const box = page.locator(`.ashbpg-case-${look}-yellow-${theme}`);
 					const panel = parse(await box.evaluate((el) => getComputedStyle(el).backgroundColor));
 					await checkPill(box, `[${scheme}] ${look}/${theme} #ffd400`, theme === 'dark' ? panel : { r: 255, g: 255, b: 255 });
+				}
+			}
+			// Kit 1.2.0: every Shadow and Font on every look (axe above covers their text).
+			for (const look of ['minimal', 'editorial', 'bold', 'glass', 'glow', 'brutal', 'aura']) {
+				for (const theme of ['light', 'dark']) {
+					for (const shadow of ['none', 'soft', 'hard']) {
+						const box = page.locator(`.ashbpg-case-style-${look}-${theme}-${shadow}`);
+						const behind = theme === 'dark' ? parse(await box.evaluate((el) => getComputedStyle(el).backgroundColor)) : { r: 255, g: 255, b: 255 };
+						const name = `[${scheme}] ${look}/${theme} shadow ${shadow}`;
+						await checkItem(box, name, behind);
+						await checkPill(box, name, behind);
+						// The shadow is on the card, or on the image where the look has no card.
+						const card = ['glass', 'glow', 'brutal', 'aura'].includes(look) ? '.ashbpg-item-inner' : '.ashbpg-media';
+						const drawn = await box.locator(card).first().evaluate((el) => getComputedStyle(el).boxShadow);
+						const visible = drawn !== 'none' && !/^rgba\(0, 0, 0, 0\) 0px 0px 0px 0px$/.test(drawn);
+						if (visible !== (shadow !== 'none')) failures.push(`${name}: the shadow must ${shadow === 'none' ? 'be gone' : 'show'}, got ${drawn}`);
+						if (shadow === 'hard' && !/4px 4px 0px 0px/.test(drawn)) failures.push(`${name}: Hard must be a solid offset, got ${drawn}`);
+						if (look === 'glass') {
+							const image = await box.locator('.ashbpg-media').first().evaluate((el) => getComputedStyle(el).boxShadow);
+							if (image !== 'none') failures.push(`${name}: the image inside the card must not cast a second shadow, got ${image}`);
+						}
+					}
+				}
+			}
+			// A chosen font wins over the theme's; without one the theme's stays.
+			await page.addStyleTag({ content: 'body,h2,h3,button{font-family:Papyrus}' });
+			for (const part of ['.ashbpg-title', '.ashbpg-filter-btn']) {
+				for (const [cls, want] of [['style-minimal-light-hard', /^ui-monospace/], ['minimal-light', /^"?Papyrus/]]) {
+					const font = await page.locator(`.ashbpg-case-${cls} ${part}`).first().evaluate((el) => getComputedStyle(el).fontFamily);
+					if (!want.test(font)) failures.push(`[${scheme}] ${cls} ${part}: font must match ${want}, got ${font}`);
 				}
 			}
 			// Corners win over a look's own corners.
