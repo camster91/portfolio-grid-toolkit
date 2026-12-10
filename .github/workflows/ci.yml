@@ -30,6 +30,7 @@ jobs:
           test -f assets/ashbi-ui/front.css
           test -f assets/ashbi-ui/admin.css
           test -f assets/ashbi-ui/studio.js
+          test -f assets/ashbi-ui/looks.php
           ! grep -R "__P__" assets/ashbi-ui
       - name: Build release archive
         run: bash scripts/build-plugin.sh
@@ -41,6 +42,7 @@ jobs:
           unzip -l "$archive" | grep 'ashbi-portfolio-grid/includes/post-type.php'
           unzip -l "$archive" | grep 'ashbi-portfolio-grid/readme.txt'
           unzip -l "$archive" | grep 'ashbi-portfolio-grid/assets/ashbi-ui/front.css'
+          unzip -l "$archive" | grep 'ashbi-portfolio-grid/assets/ashbi-ui/looks.php'
           if unzip -l "$archive" | grep -E 'proof/|\.(mp4|mov|map)$|/tests/|/docs/|/\.'; then
             echo 'Release archive contains development or media files.' >&2
             exit 1

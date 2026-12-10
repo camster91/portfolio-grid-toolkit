@@ -328,4 +328,26 @@ foreach ( array( 'pgtk_work', 'ashbi_portfolio' ) as $tag ) {
     }
 }
 
+// Kit 1.1.0: seven looks from the kit list, and Corners.
+$kit_style = ashbpg_style_settings( array( 'look' => 'aura', 'corners' => 'soft' ) );
+if ( 'aura' !== $kit_style['look'] || 'soft' !== ( $kit_style['corners'] ?? null ) ) {
+    fwrite( STDERR, "Aura with soft corners must pass through:\n" . var_export( $kit_style, true ) . "\n" );
+    exit( 1 );
+}
+$swiss_style = ashbpg_style_settings( array( 'look' => 'swiss', 'corners' => 'swiss' ) );
+if ( 'minimal' !== $swiss_style['look'] || '' !== ( $swiss_style['corners'] ?? null ) ) {
+    fwrite( STDERR, "An unknown look and corners must fall back to Minimal and no corners.\n" );
+    exit( 1 );
+}
+if ( '' !== ( ashbpg_style_settings( array() )['corners'] ?? null ) ) {
+    fwrite( STDERR, "Corners default to the look's own.\n" );
+    exit( 1 );
+}
+$plain_html  = call_user_func( $ashbpg_test_shortcodes['ashbi_portfolio'], array( 'look' => 'brutal' ) );
+$corner_html = call_user_func( $ashbpg_test_shortcodes['ashbi_portfolio'], array( 'look' => 'brutal', 'corners' => 'soft' ) );
+if ( false !== strpos( $plain_html, 'data-ashbpg-corners' ) || false === strpos( $corner_html, 'data-ashbpg-corners="soft"' ) || false === strpos( $plain_html, 'data-ashbpg-look="brutal"' ) ) {
+    fwrite( STDERR, "The grid must carry data-ashbpg-corners only when corners are set.\n" );
+    exit( 1 );
+}
+
 echo "Portfolio shortcode contract passed.\n";

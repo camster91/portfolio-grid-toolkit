@@ -72,4 +72,28 @@ if ( false === strpos( $source, "'updated'      => __( 'Preview updated.', 'ashb
     exit( 1 );
 }
 
+// Kit 1.1.0: the Look field lists the kit's seven looks, and Corners is a field.
+foreach ( array( 'taxonomy_exists' => 'return false;', 'admin_url' => 'return "/wp-admin/" . $a;', 'wp_create_nonce' => 'return "nonce";' ) as $stub => $body ) {
+    if ( ! function_exists( $stub ) ) {
+        eval( "function {$stub}( \$a = '' ) { {$body} }" );
+    }
+}
+$config = ashbpg_studio_config();
+$fields = array();
+foreach ( $config['fields'] as $field ) {
+    $fields[ $field['key'] ] = $field;
+}
+if ( array( 'minimal', 'editorial', 'bold', 'glass', 'glow', 'brutal', 'aura' ) !== array_column( $fields['look']['options'] ?? array(), 0 ) ) {
+    fwrite( STDERR, "The Look field must list the kit's seven looks in order.\n" );
+    exit( 1 );
+}
+if ( 'seg' !== ( $fields['corners']['type'] ?? '' ) || '' !== ( $fields['corners']['default'] ?? null ) || array( '', 'sharp', 'soft', 'round' ) !== array_column( $fields['corners']['options'] ?? array(), 0 ) ) {
+    fwrite( STDERR, "Studio needs a Corners field (Look default, Sharp, Soft, Round).\n" );
+    exit( 1 );
+}
+if ( 'round' !== ( ashbpg_preview_atts( array( 'corners' => 'round' ) )['corners'] ?? '' ) ) {
+    fwrite( STDERR, "The Studio preview must pass corners.\n" );
+    exit( 1 );
+}
+
 echo "Grid Studio preview contract passed.\n";

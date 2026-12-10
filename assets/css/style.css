@@ -401,6 +401,26 @@
     padding: 8px 8px 14px;
 }
 
+/* Glow, Brutal and Aura (kit 1.1.0): each project sits on the kit's card. */
+.ashbpg-ui[data-ashbpg-look="glow"] .ashbpg-item-inner,
+.ashbpg-ui[data-ashbpg-look="brutal"] .ashbpg-item-inner,
+.ashbpg-ui[data-ashbpg-look="aura"] .ashbpg-item-inner {
+    background: var(--ashbpg-card-bg);
+    background-image: var(--ashbpg-card-image);
+    border: var(--ashbpg-card-border);
+    border-radius: var(--ashbpg-card-radius);
+    box-shadow: var(--ashbpg-card-shadow);
+    color: var(--ashbpg-card-ink);
+    padding: 8px 8px 14px;
+}
+
+.ashbpg-ui[data-ashbpg-look="glow"] .ashbpg-media,
+.ashbpg-ui[data-ashbpg-look="brutal"] .ashbpg-media,
+.ashbpg-ui[data-ashbpg-look="aura"] .ashbpg-media {
+    border-radius: max(0px, calc(var(--ashbpg-card-radius) - 6px));
+    box-shadow: none;
+}
+
 /* Bento: big tiles fill their cell; titles sit on the image. */
 .ashbpg-layout-bento .ashbpg-item,
 .ashbpg-layout-bento .ashbpg-item-inner,
@@ -428,7 +448,10 @@
 }
 
 .ashbpg-ui[data-ashbpg-look="bold"] .ashbpg-layout-bento .ashbpg-item-inner,
-.ashbpg-ui[data-ashbpg-look="glass"] .ashbpg-layout-bento .ashbpg-item-inner {
+.ashbpg-ui[data-ashbpg-look="glass"] .ashbpg-layout-bento .ashbpg-item-inner,
+.ashbpg-ui[data-ashbpg-look="glow"] .ashbpg-layout-bento .ashbpg-item-inner,
+.ashbpg-ui[data-ashbpg-look="brutal"] .ashbpg-layout-bento .ashbpg-item-inner,
+.ashbpg-ui[data-ashbpg-look="aura"] .ashbpg-layout-bento .ashbpg-item-inner {
     padding: 0;
 }
 

@@ -7,6 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// The shared Ashbi look list (kit 1.1.0): every look and corner option.
+require_once dirname( __DIR__ ) . '/assets/ashbi-ui/looks.php';
+
 add_action( 'admin_menu', 'ashbpg_register_admin_page', 30 );
 function ashbpg_register_admin_page() {
     $GLOBALS['ashbpg_studio_hook'] = add_submenu_page(
@@ -100,12 +103,15 @@ function ashbpg_studio_config() {
                 'type'    => 'preset',
                 'label'   => __( 'Look', 'ashbi-portfolio-grid' ),
                 'default' => 'minimal',
-                'options' => array(
-                    array( 'minimal', __( 'Minimal', 'ashbi-portfolio-grid' ), __( 'Hairlines, no shadow', 'ashbi-portfolio-grid' ) ),
-                    array( 'editorial', __( 'Editorial', 'ashbi-portfolio-grid' ), __( 'Big type, rules', 'ashbi-portfolio-grid' ) ),
-                    array( 'bold', __( 'Bold', 'ashbi-portfolio-grid' ), __( 'Accent cards', 'ashbi-portfolio-grid' ) ),
-                    array( 'glass', __( 'Glass', 'ashbi-portfolio-grid' ), __( 'Soft, layered', 'ashbi-portfolio-grid' ) ),
-                ),
+                // The shared kit list: every Ashbi plugin offers the same looks.
+                'options' => ashbpg_kit_options( 'looks' ),
+            ),
+            array(
+                'key'     => 'corners',
+                'type'    => 'seg',
+                'label'   => __( 'Corners', 'ashbi-portfolio-grid' ),
+                'default' => '',
+                'options' => ashbpg_kit_options( 'corners' ),
             ),
             array(
                 'key'         => 'accent',
@@ -213,7 +219,7 @@ function ashbpg_studio_config() {
 function ashbpg_preview_atts( $raw ) {
     $raw  = is_array( $raw ) ? $raw : array();
     $atts = array();
-    foreach ( array( 'layout', 'look', 'theme' ) as $key ) {
+    foreach ( array( 'layout', 'look', 'corners', 'theme' ) as $key ) {
         if ( isset( $raw[ $key ] ) && is_scalar( $raw[ $key ] ) ) {
             $atts[ $key ] = sanitize_key( (string) $raw[ $key ] );
         }

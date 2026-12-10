@@ -79,7 +79,7 @@ foreach ( $files as $file ) {
     }
 }
 
-foreach ( array( 'ashbi-portfolio-grid.php', 'uninstall.php', 'readme.txt', 'LICENSE', 'includes/shortcode.php', 'assets/js/main.js', 'assets/ashbi-ui/front.css' ) as $required ) {
+foreach ( array( 'ashbi-portfolio-grid.php', 'uninstall.php', 'readme.txt', 'LICENSE', 'includes/shortcode.php', 'assets/js/main.js', 'assets/ashbi-ui/front.css', 'assets/ashbi-ui/looks.php' ) as $required ) {
     if ( ! in_array( 'ashbi-portfolio-grid/' . $required, $files, true ) ) {
         ashbpg_package_test_fail( "Release zip is missing {$required}." );
     }

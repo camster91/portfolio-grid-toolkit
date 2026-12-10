@@ -44,7 +44,8 @@ if ( ! get_page_by_path( 'looks' ) ) {
     }
 
     $ashbpg_content = '';
-    foreach ( array( 'minimal', 'editorial', 'bold', 'glass' ) as $ashbpg_look ) {
+    // Every look in the shared kit list (kit 1.1.0: seven).
+    foreach ( array_keys( ashbpg_kit_looks() ) as $ashbpg_look ) {
         foreach ( array( 'light', 'dark', 'auto' ) as $ashbpg_theme ) {
             $ashbpg_content .= sprintf(
                 "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"%1\$s\" theme=\"%2\$s\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-%1\$s-%2\$s\"]\n<!-- /wp:shortcode -->\n",
@@ -54,11 +55,23 @@ if ( ! get_page_by_path( 'looks' ) ) {
         }
     }
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"bento\" look=\"glass\" theme=\"dark\" class=\"ashbpg-case-bento\"]\n<!-- /wp:shortcode -->\n";
+    // Kit 1.1.0: the new looks with a very light accent, and both corner extremes.
+    foreach ( array( 'glow', 'brutal', 'aura' ) as $ashbpg_look ) {
+        foreach ( array( 'light', 'dark' ) as $ashbpg_theme ) {
+            $ashbpg_content .= sprintf( "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"%1\$s\" theme=\"%2\$s\" accent=\"#ffd400\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-%1\$s-yellow-%2\$s\"]\n<!-- /wp:shortcode -->\n", $ashbpg_look, $ashbpg_theme );
+        }
+    }
+    $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"brutal\" corners=\"round\" class=\"ashbpg-case-corners-round\"]\n<!-- /wp:shortcode -->\n";
+    $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"aura\" corners=\"sharp\" class=\"ashbpg-case-corners-sharp\"]\n<!-- /wp:shortcode -->\n";
     // Light accents need dark text on Bold cards and the active filter.
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"bold\" accent=\"#e4572e\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-orange\"]\n<!-- /wp:shortcode -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio look=\"minimal\" accent=\"#0f8a4b\" filters=\"show\" filter_by=\"collection\" class=\"ashbpg-case-green\"]\n<!-- /wp:shortcode -->\n";
     // Glass on a dark page (theme Match page) and credits under darker-grey text.
     $ashbpg_content .= "<!-- wp:html -->\n<div class=\"ashbpg-case-darkpage\" style=\"background:#14161c;color:#eceef2;padding:24px\">[ashbi_portfolio look=\"glass\" filters=\"show\" filter_by=\"collection\"]</div>\n<!-- /wp:html -->\n";
+    // Brutal and Aura fill their pills with Canvas: on a dark page with "Match page" the labels must still read.
+    foreach ( array( 'brutal', 'aura' ) as $ashbpg_dark_look ) {
+        $ashbpg_content .= "<!-- wp:html -->\n<div class=\"ashbpg-case-darkpage-{$ashbpg_dark_look}\" style=\"background:#14161c;color:#eceef2;padding:24px\">[ashbi_portfolio look=\"{$ashbpg_dark_look}\" filters=\"show\" filter_by=\"collection\"]</div>\n<!-- /wp:html -->\n";
+    }
     $ashbpg_content .= "<!-- wp:html -->\n<div class=\"ashbpg-case-greytext\" style=\"background:#fff;color:#444;padding:24px\">[ashbi_portfolio filters=\"show\" filter_by=\"collection\"]</div>\n<!-- /wp:html -->\n";
     $ashbpg_content .= "<!-- wp:shortcode -->\n[ashbi_portfolio layout=\"list\" look=\"editorial\" class=\"ashbpg-case-list\"]\n<!-- /wp:shortcode -->\n";
 

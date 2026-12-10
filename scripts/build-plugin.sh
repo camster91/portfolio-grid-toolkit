@@ -37,4 +37,6 @@ rm -f "${archive}"
 )
 
 unzip -t "${archive}" >/dev/null
+# The shared look list must ship: the plugin cannot render without it.
+unzip -l "${archive}" | grep -q 'ashbi-portfolio-grid/assets/ashbi-ui/looks.php' || { echo "Release zip is missing assets/ashbi-ui/looks.php." >&2; exit 1; }
 echo "${archive}"

@@ -17,6 +17,12 @@
 		});
 	}
 
+	// The shared kit list (assets/ashbi-ui/looks.php), printed by includes/block.php.
+	function kitOptions(kind) {
+		var rows = (window.ashbpgKitOptions && window.ashbpgKitOptions[kind]) || [];
+		return options(rows);
+	}
+
 	wp.blocks.registerBlockType('ashbpg/portfolio', {
 		edit: function (props) {
 			var a = props.attributes;
@@ -63,7 +69,8 @@
 					el(c.PanelBody, { title: __('Design', D), initialOpen: true },
 						el(c.SelectControl, { label: __('Layout', D), value: a.layout, options: options([['grid', __('Grid', D)], ['bento', __('Bento', D)], ['list', __('List', D)]]), onChange: set('layout') }),
 						a.layout !== 'list' && el(c.RangeControl, { label: __('Columns', D), value: a.columns, min: 1, max: 6, onChange: function (v) { props.setAttributes({ columns: Number(v) || 3 }); } }),
-						el(c.SelectControl, { label: __('Look', D), value: a.look, options: options([['minimal', __('Minimal', D)], ['editorial', __('Editorial', D)], ['bold', __('Bold', D)], ['glass', __('Glass', D)]]), onChange: set('look') }),
+						el(c.SelectControl, { label: __('Look', D), value: a.look, options: kitOptions('looks'), onChange: set('look') }),
+						el(c.SelectControl, { label: __('Corners', D), value: a.corners || '', options: kitOptions('corners'), onChange: set('corners') }),
 						el(c.SelectControl, { label: __('Colors', D), value: a.theme, options: options([['light', __('Match page', D)], ['dark', __('Dark', D)], ['auto', __('Auto', D)]]), onChange: set('theme') }),
 						el(c.TextControl, { label: __('Accent color', D), value: a.accent, placeholder: '#2457ff', help: __('A hex color such as #2457ff. Leave blank for the default.', D), onChange: set('accent') })
 					)

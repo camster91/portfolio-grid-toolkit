@@ -100,4 +100,51 @@ if ( preg_match_all( '/font-size:\s*(\d+(?:\.\d+)?)px/', $css, $sizes ) && min( 
     ashbpg_looks_fail( 'Text must be at least 12px; found ' . min( $sizes[1] ) . 'px.' );
 }
 
+// Kit 1.1.0: Glow, Brutal and Aura give each project a card from the kit's card
+// tokens (Bold and Glass draw their own). Bold's rules need no counterpart: it
+// fills the card with the accent; the new looks keep a page-coloured card.
+foreach ( array( 'glow', 'brutal', 'aura' ) as $look ) {
+    $card = ashbpg_looks_rules( $css, '.ashbpg-ui[data-ashbpg-look="' . $look . '"] .ashbpg-item-inner' );
+    foreach ( array( 'background: var(--ashbpg-card-bg)', 'background-image: var(--ashbpg-card-image)', 'border: var(--ashbpg-card-border)', 'border-radius: var(--ashbpg-card-radius)', 'box-shadow: var(--ashbpg-card-shadow)', 'color: var(--ashbpg-card-ink)' ) as $want ) {
+        if ( false === strpos( $card, $want ) ) {
+            ashbpg_looks_fail( "{$look} must give each project a card ({$want})." );
+        }
+    }
+    if ( false === strpos( ashbpg_looks_rules( $css, '.ashbpg-ui[data-ashbpg-look="' . $look . '"] .ashbpg-layout-bento .ashbpg-item-inner' ), 'padding: 0' ) ) {
+        ashbpg_looks_fail( "{$look} bento tiles fill their cell (padding 0), like Bold and Glass." );
+    }
+    // The image sits inside the card; never a negative radius (Brutal and Sharp are 0).
+    if ( false === strpos( ashbpg_looks_rules( $css, '.ashbpg-ui[data-ashbpg-look="' . $look . '"] .ashbpg-media' ), 'border-radius: max(0px, calc(var(--ashbpg-card-radius) - 6px))' ) ) {
+        ashbpg_looks_fail( "{$look} images round a little less than their card." );
+    }
+}
+
+// The browser check covers all seven looks, a very light accent, and Corners.
+$browser = file_get_contents( dirname( __DIR__ ) . '/tests/browser-looks.cjs' );
+$fixture = file_get_contents( dirname( __DIR__ ) . '/tests/integration/looks-fixture.php' );
+foreach ( array( 'glow', 'brutal', 'aura' ) as $look ) {
+    if ( false === strpos( $browser, "'{$look}'" ) ) {
+        ashbpg_looks_fail( "tests/browser-looks.cjs must check {$look}." );
+    }
+}
+if ( false === strpos( $fixture, '#ffd400' ) || false === strpos( $fixture, 'corners=\\"round\\"' ) || false === strpos( $fixture, 'corners=\\"sharp\\"' ) || false === strpos( $browser, 'corners-round' ) ) {
+    ashbpg_looks_fail( 'The looks fixture needs #ffd400 cases and round/sharp corners, checked in the browser.' );
+}
+
+// Every Bold rule needs a Brutal counterpart, or a reason it does not (the plan's drift guard).
+$ashbpg_bold_allow = array(
+    // Bold puts the credit on an accent block; Brutal's card is a light tint with CanvasText ink, where the muted credit reads.
+    '.ashbpg-agency' => true,
+);
+preg_match_all( '/^\.ashbpg-ui\[data-ashbpg-look="bold"\]([^,{]+)/m', $css, $ashbpg_bold );
+foreach ( $ashbpg_bold[1] as $ashbpg_rest ) {
+    $ashbpg_rest = trim( $ashbpg_rest );
+    if ( isset( $ashbpg_bold_allow[ $ashbpg_rest ] ) ) {
+        continue;
+    }
+    if ( false === strpos( $css, '.ashbpg-ui[data-ashbpg-look="brutal"] ' . $ashbpg_rest ) ) {
+        ashbpg_looks_fail( "Bold styles \"{$ashbpg_rest}\" but Brutal does not: add a Brutal rule or a reason to the allowlist." );
+    }
+}
+
 echo "Looks stylesheet contract passed.\n";

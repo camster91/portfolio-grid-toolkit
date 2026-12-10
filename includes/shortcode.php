@@ -7,6 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+// The shared Ashbi look list (kit 1.1.0): every look and corner option.
+require_once dirname( __DIR__ ) . '/assets/ashbi-ui/looks.php';
+
 /**
  * Shortcode names. `ashbi_portfolio` is the current name; `pgtk_work` keeps
  * pages built with Portfolio Grid Toolkit 1.0 working.
@@ -54,11 +57,11 @@ function ashbpg_accent_ink( $hex ) {
  * Shared look settings, cleaned for output.
  *
  * @param array $atts Raw shortcode attributes.
- * @return array{layout:string,columns:int,look:string,theme:string,accent:string,accent_ink:string,class:string}
+ * @return array{layout:string,columns:int,look:string,corners:string,theme:string,accent:string,accent_ink:string,class:string}
  */
 function ashbpg_style_settings( $atts ) {
     $layout = sanitize_key( (string) ( $atts['layout'] ?? 'grid' ) );
-    $look = sanitize_key( (string) ( $atts['look'] ?? 'minimal' ) );
+    $look   = sanitize_key( (string) ( $atts['look'] ?? 'minimal' ) );
     $theme  = sanitize_key( (string) ( $atts['theme'] ?? 'light' ) );
     $accent = sanitize_hex_color( (string) ( $atts['accent'] ?? '' ) );
     $class  = implode( ' ', array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', (string) ( $atts['class'] ?? '' ) ) ) ) );
@@ -68,7 +71,8 @@ function ashbpg_style_settings( $atts ) {
     return array(
         'layout'  => in_array( $layout, array( 'grid', 'bento', 'list' ), true ) ? $layout : 'grid',
         'columns' => max( 1, min( 6, (int) ( $atts['columns'] ?? 3 ) ) ),
-        'look'  => in_array( $look, array( 'minimal', 'editorial', 'bold', 'glass' ), true ) ? $look : 'minimal',
+        'look'    => ashbpg_kit_sanitize_look( $look, 'minimal' ),
+        'corners' => ashbpg_kit_sanitize_corners( $atts['corners'] ?? '' ),
         'theme'   => in_array( $theme, array( 'light', 'dark', 'auto' ), true ) ? $theme : 'light',
         'accent'  => $accent,
         'accent_ink' => ashbpg_accent_ink( $accent ),
@@ -118,7 +122,8 @@ function ashbpg_work_shortcode( $atts ) {
             'limit'          => '',
             'layout'         => 'grid',
             'columns'        => 3,
-            'look'         => 'minimal',
+            'look'           => 'minimal',
+            'corners'        => '',
             'theme'          => 'light',
             'accent'         => '',
             'class'          => '',
@@ -285,6 +290,7 @@ function ashbpg_work_shortcode( $atts ) {
         data-ashbpg-instance="<?php echo esc_attr( $instance_id ); ?>"
         data-ashbpg-look="<?php echo esc_attr( $style['look'] ); ?>"
         data-ashbpg-theme="<?php echo esc_attr( $style['theme'] ); ?>"
+        <?php if ( $style['corners'] ) : ?>data-ashbpg-corners="<?php echo esc_attr( $style['corners'] ); ?>"<?php endif; ?>
         style="<?php echo esc_attr( '--ashbpg-accent:' . $style['accent'] . ';--ashbpg-accent-ink:' . $style['accent_ink'] . ';--ashbpg-cols:' . $style['columns'] ); ?>"
         aria-label="<?php esc_attr_e( 'Portfolio projects', 'ashbi-portfolio-grid' ); ?>"
     >
