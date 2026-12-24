@@ -26,6 +26,8 @@ Ashbi Portfolio Grid turns your projects into a clean, filterable grid. Click a 
 * Three layouts: grid, bento (big and small tiles) and list.
 * Seven looks: Minimal, Editorial, Bold, Glass, Glow, Brutal and Aura. One accent color.
 * Corners: keep the look's own, or choose Sharp, Soft or Round.
+* Shadow (None, Soft or Hard) and Font (Serif, Grotesk or Mono, all built into devices, so nothing is downloaded).
+* Match my site: one click in Grid Studio fills in your theme's accent, corners and light or dark setting.
 * Light, dark or automatic colors.
 * A Portfolio block with a live preview and the same settings as Grid Studio.
 * Filter buttons by Collection or by tag, plus Artists to group work.
@@ -63,11 +65,15 @@ On block pages, use the **Portfolio** block instead. Elsewhere, use `[ashbi_port
 
 = What can I set? =
 
-`layout` (grid, bento, list), `look` (minimal, editorial, bold, glass, glow, brutal, aura), `corners` (sharp, soft, round), `theme` (light, dark, auto), `accent` (a hex color), `columns` (1–6), `limit`, `collection`, `artist`, `category` (a tag), `filters` (show, hide), `filter_by` (tag, collection), `heading`, `variant` (work, artist) and `class`.
+`layout` (grid, bento, list), `look` (minimal, editorial, bold, glass, glow, brutal, aura), `corners` (sharp, soft, round), `shadow` (none, soft, hard), `font` (serif, grotesk, mono), `theme` (light, dark, auto), `accent` (a hex color), `columns` (1–6), `limit`, `collection`, `artist`, `category` (a tag), `filters` (show, hide), `filter_by` (tag, collection), `heading`, `variant` (work, artist) and `class`.
 
 = Can I change the corners without changing the look? =
 
 Yes. Pick Corners in Grid Studio or the block, or add `corners="round"` (or sharp, soft) to the shortcode. Leave it on Look default to keep the look's own corners.
+
+= Can I change the shadow or the font? =
+
+Yes. Pick Shadow and Font in Grid Studio or the block, or add `shadow="hard"` or `font="mono"` to the shortcode. Leave them alone to keep the look's shadow and your theme's font.
 
 = I used Portfolio Grid Toolkit. Do my pages still work? =
 
@@ -130,6 +136,8 @@ The plugin connects to an outside service only to play a project's video, and on
 
 * Three new looks from the shared Ashbi UI kit 1.1.0: Glow, Brutal and Aura.
 * New Corners option (Sharp, Soft or Round) in Grid Studio, the block and the shortcode. Grids without it look exactly as before.
+* New Shadow (None, Soft or Hard) and Font (Serif, Grotesk or Mono) options in the same places. Unset, nothing changes.
+* New Match my site button in Grid Studio.
 
 = 1.2.0 =
 * Projects, Collections, Artists and credits now use the plugin's own names (`ashbpg_project`, `ashbpg_collection`, `ashbpg_artist`, `ashbpg_client` and so on) instead of names shared with themes and other plugins.

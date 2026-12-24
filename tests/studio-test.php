@@ -78,6 +78,10 @@ foreach ( array( 'taxonomy_exists' => 'return false;', 'admin_url' => 'return "/
         eval( "function {$stub}( \$a = '' ) { {$body} }" );
     }
 }
+// A theme with a red button and square corners, for Match my site.
+function wp_get_global_settings() { return array(); }
+function wp_get_global_styles() { return array( 'elements' => array( 'button' => array( 'color' => array( 'background' => '#c0392b' ), 'border' => array( 'radius' => '0' ) ) ) ); }
+function wp_sprintf( $text, $list ) { return str_replace( '%l', implode( ' and ', $list ), $text ); }
 $config = ashbpg_studio_config();
 $fields = array();
 foreach ( $config['fields'] as $field ) {
@@ -93,6 +97,25 @@ if ( 'seg' !== ( $fields['corners']['type'] ?? '' ) || '' !== ( $fields['corners
 }
 if ( 'round' !== ( ashbpg_preview_atts( array( 'corners' => 'round' ) )['corners'] ?? '' ) ) {
     fwrite( STDERR, "The Studio preview must pass corners.\n" );
+    exit( 1 );
+}
+
+// Kit 1.2.0: Shadow, Font and Match my site.
+foreach ( array( 'shadow' => array( '', 'none', 'soft', 'hard' ), 'font' => array( '', 'serif', 'grotesk', 'mono' ) ) as $key => $values ) {
+    if ( 'seg' !== ( $fields[ $key ]['type'] ?? '' ) || '' !== ( $fields[ $key ]['default'] ?? null ) || $values !== array_column( $fields[ $key ]['options'] ?? array(), 0 ) ) {
+        fwrite( STDERR, "Studio needs a {$key} field with the kit's options.\n" );
+        exit( 1 );
+    }
+    if ( $values[3] !== ( ashbpg_preview_atts( array( $key => $values[3] ) )[ $key ] ?? '' ) ) {
+        fwrite( STDERR, "The Studio preview must pass {$key}.\n" );
+        exit( 1 );
+    }
+}
+$match = $config['match'] ?? array();
+$got   = $match['values'] ?? array();
+ksort( $got );
+if ( array( 'accent' => '#c0392b', 'corners' => 'sharp', 'font' => '' ) !== $got || 'Match my site' !== ( $match['label'] ?? '' ) || 'Filled in accent and corners from your theme. Copy the shortcode to use them.' !== ( $match['notice'] ?? '' ) ) {
+    fwrite( STDERR, "Match my site must fill in what the theme gave, and say so:\n" . var_export( $match, true ) . "\n" );
     exit( 1 );
 }
 

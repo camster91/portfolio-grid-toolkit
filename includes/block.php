@@ -21,7 +21,7 @@ function ashbpg_register_block() {
     // The shared kit list, as [ value, label, hint ] rows.
     wp_add_inline_script(
         'ashbpg-block-editor',
-        'window.ashbpgKitOptions = ' . wp_json_encode( array( 'looks' => ashbpg_kit_options( 'looks' ), 'corners' => ashbpg_kit_options( 'corners' ) ) ) . ';',
+        'window.ashbpgKitOptions = ' . wp_json_encode( array( 'looks' => ashbpg_kit_options( 'looks' ), 'corners' => ashbpg_kit_options( 'corners' ), 'shadows' => ashbpg_kit_options( 'shadows' ), 'fonts' => ashbpg_kit_options( 'fonts' ) ) ) . ';',
         'before'
     );
     register_block_type(
@@ -51,7 +51,7 @@ function ashbpg_block_atts( $attributes ) {
         'filters'   => array_key_exists( 'filters', $attributes ) && ! $attributes['filters'] ? 'hide' : 'show',
         'filter_by' => 'tag' === $text( 'filterBy', 'collection' ) ? 'tag' : 'collection',
     );
-    foreach ( array( 'collection', 'artist', 'accent', 'heading', 'corners' ) as $key ) {
+    foreach ( array( 'collection', 'artist', 'accent', 'heading', 'corners', 'shadow', 'font' ) as $key ) {
         $value = $text( $key, '' );
         if ( '' !== $value ) {
             $atts[ $key ] = $value;

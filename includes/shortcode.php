@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-// The shared Ashbi look list (kit 1.1.0): every look and corner option.
+// The shared Ashbi look list (kit 1.2.0): every look, corner, shadow and font option.
 require_once dirname( __DIR__ ) . '/assets/ashbi-ui/looks.php';
 
 /**
@@ -57,7 +57,7 @@ function ashbpg_accent_ink( $hex ) {
  * Shared look settings, cleaned for output.
  *
  * @param array $atts Raw shortcode attributes.
- * @return array{layout:string,columns:int,look:string,corners:string,theme:string,accent:string,accent_ink:string,class:string}
+ * @return array{layout:string,columns:int,look:string,corners:string,shadow:string,font:string,theme:string,accent:string,accent_ink:string,class:string}
  */
 function ashbpg_style_settings( $atts ) {
     $layout = sanitize_key( (string) ( $atts['layout'] ?? 'grid' ) );
@@ -73,6 +73,8 @@ function ashbpg_style_settings( $atts ) {
         'columns' => max( 1, min( 6, (int) ( $atts['columns'] ?? 3 ) ) ),
         'look'    => ashbpg_kit_sanitize_look( $look, 'minimal' ),
         'corners' => ashbpg_kit_sanitize_corners( $atts['corners'] ?? '' ),
+        'shadow'  => ashbpg_kit_resolve( 'shadows', $atts['shadow'] ?? '' ),
+        'font'    => ashbpg_kit_resolve( 'fonts', $atts['font'] ?? '' ),
         'theme'   => in_array( $theme, array( 'light', 'dark', 'auto' ), true ) ? $theme : 'light',
         'accent'  => $accent,
         'accent_ink' => ashbpg_accent_ink( $accent ),
@@ -124,6 +126,8 @@ function ashbpg_work_shortcode( $atts ) {
             'columns'        => 3,
             'look'           => 'minimal',
             'corners'        => '',
+            'shadow'         => '',
+            'font'           => '',
             'theme'          => 'light',
             'accent'         => '',
             'class'          => '',
@@ -291,6 +295,8 @@ function ashbpg_work_shortcode( $atts ) {
         data-ashbpg-look="<?php echo esc_attr( $style['look'] ); ?>"
         data-ashbpg-theme="<?php echo esc_attr( $style['theme'] ); ?>"
         <?php if ( $style['corners'] ) : ?>data-ashbpg-corners="<?php echo esc_attr( $style['corners'] ); ?>"<?php endif; ?>
+        <?php if ( $style['shadow'] ) : ?>data-ashbpg-shadow="<?php echo esc_attr( $style['shadow'] ); ?>"<?php endif; ?>
+        <?php if ( $style['font'] ) : ?>data-ashbpg-font="<?php echo esc_attr( $style['font'] ); ?>"<?php endif; ?>
         style="<?php echo esc_attr( '--ashbpg-accent:' . $style['accent'] . ';--ashbpg-accent-ink:' . $style['accent_ink'] . ';--ashbpg-cols:' . $style['columns'] ); ?>"
         aria-label="<?php esc_attr_e( 'Portfolio projects', 'ashbi-portfolio-grid' ); ?>"
     >

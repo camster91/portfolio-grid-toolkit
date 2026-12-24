@@ -39,6 +39,8 @@ $defaults = array(
     'columns'    => 3,
     'look'       => 'minimal',
     'corners'    => '',
+    'shadow'     => '',
+    'font'       => '',
     'theme'      => 'light',
     'accent'     => '',
     'limit'      => 0,
@@ -136,6 +138,20 @@ if ( 'round' !== ( ashbpg_block_atts( array( 'corners' => 'round' ) )['corners']
 $block_json = json_decode( file_get_contents( dirname( __DIR__ ) . '/blocks/portfolio/block.json' ), true );
 if ( array( 'type' => 'string', 'default' => '' ) !== ( $block_json['attributes']['corners'] ?? null ) ) {
     ashbpg_block_test_fail( 'block.json needs a corners attribute (string, default empty).' );
+}
+
+// Kit 1.2.0: so do shadow and font, and the block offers both.
+foreach ( array( 'shadow' => 'hard', 'font' => 'mono' ) as $key => $value ) {
+    if ( $value !== ( ashbpg_block_atts( array( $key => $value ) )[ $key ] ?? '' ) || array_key_exists( $key, ashbpg_block_atts( array( $key => '' ) ) ) ) {
+        ashbpg_block_test_fail( "Block {$key} must pass through when set, and only then." );
+    }
+    if ( false === strpos( $script, "set('{$key}')" ) || false === strpos( $script, "kitOptions('{$key}s')" ) ) {
+        ashbpg_block_test_fail( "The block needs a {$key} picker listing the kit's options." );
+    }
+}
+$block_source = file_get_contents( dirname( __DIR__ ) . '/includes/block.php' );
+if ( false === strpos( $block_source, "ashbpg_kit_options( 'shadows' )" ) || false === strpos( $block_source, "ashbpg_kit_options( 'fonts' )" ) ) {
+    ashbpg_block_test_fail( 'The editor script needs the kit shadow and font lists.' );
 }
 
 echo "Portfolio block contract passed.\n";

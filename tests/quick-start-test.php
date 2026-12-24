@@ -84,6 +84,18 @@ if ( array( 'look' => 'bold', 'filters' => false, 'filterBy' => 'tag' ) != $attr
     ashbpg_qs_fail( 'Filters off and tag filters must be kept: ' . var_export( $attributes, true ) );
 }
 
+// Corners, Shadow and Font reach the new page too, and only when chosen.
+$content = ashbpg_portfolio_page_content( json_encode( array( 'look' => 'glass', 'corners' => 'round', 'shadow' => 'hard', 'font' => 'mono', 'filter_by' => 'collection' ) ) );
+foreach ( array( '"corners":"round"', '"shadow":"hard"', '"font":"mono"' ) as $needle ) {
+    if ( false === strpos( $content, $needle ) ) {
+        ashbpg_qs_fail( "The new page drops {$needle}: {$content}" );
+    }
+}
+$content = ashbpg_portfolio_page_content( json_encode( array( 'look' => 'glass', 'corners' => '', 'shadow' => '', 'font' => '', 'filter_by' => 'collection' ) ) );
+if ( preg_match( '/corners|shadow|font/', $content ) ) {
+    ashbpg_qs_fail( "Unset corners, shadow and font must stay out of the block: {$content}" );
+}
+
 // Junk input falls back to the default block.
 if ( '<!-- wp:ashbpg/portfolio /-->' !== ashbpg_portfolio_page_content( 'not json' ) ) {
     ashbpg_qs_fail( 'Bad settings must fall back to the default block.' );

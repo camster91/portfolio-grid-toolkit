@@ -37,8 +37,8 @@ if ( ! is_file( $looks ) || false === strpos( (string) file_get_contents( $looks
     fwrite( STDERR, "assets/ashbi-ui/looks.php must be the kit list built for ashbpg / ashbi-portfolio-grid.\n" );
     exit( 1 );
 }
-if ( '1.1.0' !== trim( (string) @file_get_contents( $root . '/assets/ashbi-ui/VERSION' ) ) ) {
-    fwrite( STDERR, "The shared kit must be 1.1.0.\n" );
+if ( '1.2.0' !== trim( (string) @file_get_contents( $root . '/assets/ashbi-ui/VERSION' ) ) ) {
+    fwrite( STDERR, "The shared kit must be 1.2.0.\n" );
     exit( 1 );
 }
 foreach ( array( '.github/workflows/ci.yml', 'scripts/build-plugin.sh' ) as $file ) {

@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-// The shared Ashbi look list (kit 1.1.0): every look and corner option.
+// The shared Ashbi look list (kit 1.2.0): every look, corner, shadow and font option.
 require_once dirname( __DIR__ ) . '/assets/ashbi-ui/looks.php';
 
 add_action( 'admin_menu', 'ashbpg_register_admin_page', 30 );
@@ -84,6 +84,13 @@ function ashbpg_term_options( $taxonomy, $all_label ) {
  * @return array
  */
 function ashbpg_studio_config() {
+    // "Match my site": what the theme gave. With nothing found, the button changes nothing.
+    $match  = ashbpg_kit_site_match();
+    $values = array_intersect_key( $match, array_flip( $match['found'] ) );
+    if ( $values ) {
+        $values['font'] = $match['font'];
+    }
+
     return array(
         'shortcode' => 'ashbi_portfolio',
         'fields'    => array(
@@ -112,6 +119,20 @@ function ashbpg_studio_config() {
                 'label'   => __( 'Corners', 'ashbi-portfolio-grid' ),
                 'default' => '',
                 'options' => ashbpg_kit_options( 'corners' ),
+            ),
+            array(
+                'key'     => 'shadow',
+                'type'    => 'seg',
+                'label'   => __( 'Shadow', 'ashbi-portfolio-grid' ),
+                'default' => '',
+                'options' => ashbpg_kit_options( 'shadows' ),
+            ),
+            array(
+                'key'     => 'font',
+                'type'    => 'seg',
+                'label'   => __( 'Font', 'ashbi-portfolio-grid' ),
+                'default' => '',
+                'options' => ashbpg_kit_options( 'fonts' ),
             ),
             array(
                 'key'         => 'accent',
@@ -185,6 +206,11 @@ function ashbpg_studio_config() {
                 ),
             ),
         ),
+        'match'     => array(
+            'label'  => __( 'Match my site', 'ashbi-portfolio-grid' ),
+            'values' => $values,
+            'notice' => ashbpg_kit_site_match_notice( $match, array( 'accent', 'corners', 'theme' ), 'copy' ),
+        ),
         'preview'   => array(
             'url'    => admin_url( 'admin-ajax.php' ),
             'action' => 'ashbpg_preview',
@@ -219,7 +245,7 @@ function ashbpg_studio_config() {
 function ashbpg_preview_atts( $raw ) {
     $raw  = is_array( $raw ) ? $raw : array();
     $atts = array();
-    foreach ( array( 'layout', 'look', 'corners', 'theme' ) as $key ) {
+    foreach ( array( 'layout', 'look', 'corners', 'shadow', 'font', 'theme' ) as $key ) {
         if ( isset( $raw[ $key ] ) && is_scalar( $raw[ $key ] ) ) {
             $atts[ $key ] = sanitize_key( (string) $raw[ $key ] );
         }
